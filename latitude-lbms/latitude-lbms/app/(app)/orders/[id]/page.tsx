@@ -1,0 +1,164 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireProfile } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { Topbar } from "@/components/topbar";
+import { OrderActions } from "@/components/order-actions";
+import { NameListEditor } from "@/components/name-list-editor";
+import { rp, tgl } from "@/lib/format";
+import { PIPELINE, DELIVERED, type Order, type OrderItem, type Payment } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export default async function OrderDetailPage({ params }: { params: { id: string } }) {
+  const profile = await requireProfile();
+  const supabase = createClient();
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, work_order_no, status, order_date, deadline, total, notes, customers(instansi, nama_pic, whatsapp, lokasi)")
+    .eq("id", params.id)
+    .single();
+  if (!order) notFound();
+  const o = order as unknown as Order;
+
+  const [{ data: items }, { data: payments }, { data: names }] = await Promise.all([
+    supabase.from("order_items").select("id, order_id, product_name, material_name, qty, unit_price, line_total").eq("order_id", o.id),
+    supabase.from("payments").select("id, order_id, type, amount, method, paid_at").eq("order_id", o.id).order("paid_at", { ascending: true }),
+    supabase.from("order_name_list").select("no, nama, size").eq("order_id", o.id).order("no", { ascending: true }),
+  ]);
+  const its = (items ?? []) as OrderItem[];
+  const pays = (payments ?? []) as Payment[];
+  const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null }[];
+
+  const paid = pays.reduce((a, p) => a + Number(p.amount ?? 0), 0);
+  const sisa = Number(o.total ?? 0) - paid;
+  const curIdx = PIPELINE.findIndex((p) => p.key === o.status);
+  const nextLabel = curIdx >= 0 && curIdx < PIPELINE.length - 1 ? PIPELINE[curIdx + 1].label : null;
+  const canManage = profile.role === "owner" || profile.role === "sales";
+
+  return (
+    <>
+      <Topbar title={o.work_order_no} subtitle="Detail order" profile={profile} />
+      <div className="w-full max-w-[1100px] p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/orders" className="text-[13px] font-semibold text-teal-2">
+            ← Kembali ke daftar order
+          </Link>
+          <OrderActions orderId={o.id} status={o.status} nextLabel={nextLabel} canManage={canManage} />
+        </div>
+
+        <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="card p-4">
+            <div className="text-[12px] font-bold text-ink-2">Total</div>
+            <div className="mt-1 text-[20px] font-extrabold">{rp(o.total)}</div>
+          </div>
+          <div className="card p-4">
+            <div className="text-[12px] font-bold text-ink-2">Sudah Dibayar</div>
+            <div className="mt-1 text-[20px] font-extrabold text-[#167a42]">{rp(paid)}</div>
+          </div>
+          <div className="card p-4">
+            <div className="text-[12px] font-bold text-ink-2">{sisa > 0 ? "Sisa / Piutang" : "Status"}</div>
+            <div className={"mt-1 text-[20px] font-extrabold " + (sisa > 0 ? "text-[#cf3b43]" : "text-[#167a42]")}>
+              {sisa > 0 ? rp(sisa) : "✓ Lunas"}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="card p-5">
+            <h3 className="mb-3 text-[14px] font-extrabold">Informasi Order</h3>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
+              <dt className="text-ink-3">Pelanggan</dt>
+              <dd className="text-right font-bold">{o.customers?.instansi ?? o.customers?.nama_pic}</dd>
+              <dt className="text-ink-3">PIC</dt>
+              <dd className="text-right">{o.customers?.nama_pic}</dd>
+              <dt className="text-ink-3">WhatsApp</dt>
+              <dd className="text-right">{o.customers?.whatsapp ?? "-"}</dd>
+              <dt className="text-ink-3">Tanggal Order</dt>
+              <dd className="text-right">{tgl(o.order_date)}</dd>
+              <dt className="text-ink-3">Deadline</dt>
+              <dd className="text-right">{tgl(o.deadline)}</dd>
+            </dl>
+
+            <h3 className="mb-2 mt-5 text-[14px] font-extrabold">Item</h3>
+            <table className="w-full text-[12.5px]">
+              <thead>
+                <tr className="text-left text-[11px] uppercase text-ink-3">
+                  <th className="py-1.5">Produk</th>
+                  <th className="py-1.5 text-right">Qty</th>
+                  <th className="py-1.5 text-right">Harga</th>
+                  <th className="py-1.5 text-right">Jumlah</th>
+                </tr>
+              </thead>
+              <tbody>
+                {its.map((it) => (
+                  <tr key={it.id} className="border-t border-[#eef1f6]">
+                    <td className="py-2">{it.product_name}</td>
+                    <td className="py-2 text-right">{it.qty}</td>
+                    <td className="py-2 text-right">{rp(it.unit_price)}</td>
+                    <td className="py-2 text-right font-bold">{rp(it.line_total)}</td>
+                  </tr>
+                ))}
+                {its.length === 0 && (
+                  <tr><td colSpan={4} className="py-3 text-center text-ink-3">Tidak ada item.</td></tr>
+                )}
+              </tbody>
+            </table>
+
+            <h3 className="mb-2 mt-5 text-[14px] font-extrabold">Pembayaran</h3>
+            {pays.length ? (
+              <table className="w-full text-[12.5px]">
+                <tbody>
+                  {pays.map((p) => (
+                    <tr key={p.id} className="border-t border-[#eef1f6]">
+                      <td className="py-2 capitalize">{p.type}</td>
+                      <td className="py-2 text-ink-3">{tgl(p.paid_at)}</td>
+                      <td className="py-2 text-right font-bold text-[#167a42]">{rp(p.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="text-[12.5px] text-ink-3">Belum ada pembayaran. Catat di menu Keuangan.</p>
+            )}
+          </div>
+
+          <div className="card p-5">
+            <h3 className="mb-3 text-[14px] font-extrabold">Pipeline Order</h3>
+            <ol className="flex flex-col">
+              {PIPELINE.map((p, i) => {
+                const done = i < curIdx;
+                const current = i === curIdx;
+                return (
+                  <li key={p.key} className="flex items-start gap-3 pb-3">
+                    <span
+                      className={
+                        "flex h-6 w-6 flex-none items-center justify-center rounded-full text-[11px] font-extrabold " +
+                        (done
+                          ? "bg-teal text-[#06201c]"
+                          : current
+                          ? "bg-navy text-white ring-4 ring-teal/15"
+                          : "border-2 border-[#e6eaf0] bg-white text-ink-3")
+                      }
+                    >
+                      {done ? "✓" : i + 1}
+                    </span>
+                    <span className={"text-[13px] " + (current ? "font-extrabold text-navy" : done ? "text-ink-2" : "text-ink-3")}>
+                      {p.label}
+                      {DELIVERED.includes(p.key) && " (barang terkirim)"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <NameListEditor orderId={o.id} rows={nameRows} canManage={canManage} />
+        </div>
+      </div>
+    </>
+  );
+}
