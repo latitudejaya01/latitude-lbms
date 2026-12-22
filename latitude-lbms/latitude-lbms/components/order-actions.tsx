@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { advanceOrder, deleteOrder } from "@/app/(app)/orders/actions";
 
 export function OrderActions({
@@ -16,9 +17,12 @@ export function OrderActions({
   canManage: boolean;
 }) {
   const [pending, start] = useTransition();
+  const [err, setErr] = useState<string | null>(null);
+  const router = useRouter();
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      {err && <span className="w-full rounded-[8px] bg-[#fbe7e8] px-2.5 py-1.5 text-[12px] font-semibold text-[#a5292f]">{err}</span>}
       <Link href={`/print/invoice/${orderId}`} target="_blank" className="btn">
         ⎙ Invoice
       </Link>
@@ -39,9 +43,13 @@ export function OrderActions({
           className="btn !border-[#f0c4c6] !text-[#a5292f] disabled:opacity-60"
           disabled={pending}
           onClick={() => {
-            if (confirm("Hapus order ini? Tindakan tidak bisa dibatalkan.")) {
-              start(() => deleteOrder(orderId).then(() => {}));
-            }
+            if (!confirm("Hapus order ini beserta pembayaran & invoice-nya? Tindakan tidak bisa dibatalkan.")) return;
+            setErr(null);
+            start(async () => {
+              const res = await deleteOrder(orderId);
+              if (res?.error) setErr(res.error);
+              else router.push("/orders");
+            });
           }}
         >
           Hapus

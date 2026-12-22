@@ -66,7 +66,13 @@ export function EditCustomer({ customer }: { customer: Customer }) {
           className="btn !border-[#f0c4c6] !text-[#a5292f]"
           disabled={pending}
           onClick={() => {
-            if (confirm("Hapus customer ini?")) start(() => deleteCustomer(customer.id).then(() => {}));
+            if (!confirm("Hapus customer ini? Tindakan ini tidak bisa dibatalkan.")) return;
+            setErr(null);
+            start(async () => {
+              const res = await deleteCustomer(customer.id);
+              if (res?.error) setErr(res.error);
+              else router.push("/customers");
+            });
           }}
         >
           Hapus Customer

@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 function payload(formData: FormData) {
@@ -41,8 +40,19 @@ export async function updateCustomer(id: string, formData: FormData) {
 
 export async function deleteCustomer(id: string) {
   const supabase = createClient();
+  // Cegah hapus jika masih punya order (relasi terkunci di database)
+  const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("customer_id", id);
+  if ((count ?? 0) > 0) {
+    return { error: `Customer ini masih punya ${count} order. Hapus atau pindahkan order-nya dulu, baru customer bisa dihapus.` };
+  }
   const { error } = await supabase.from("customers").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.message.includes("foreign key") || error.code === "23503") {
+      return { error: "Customer masih dipakai di data lain (order/interaksi). Hapus data terkait dulu." };
+    }
+    return { error: error.message };
+  }
   revalidatePath("/customers");
-  redirect("/customers");
+  revalidatePath("/dashboard");
+  return { ok: true };
 }

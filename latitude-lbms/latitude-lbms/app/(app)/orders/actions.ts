@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PIPELINE } from "@/lib/types";
 
@@ -149,9 +148,19 @@ export async function saveDesign(
 
 export async function deleteOrder(orderId: string) {
   const supabase = createClient();
+  // Pembayaran terkunci di database (on delete restrict) → hapus dulu,
+  // sisanya (invoice, piutang, item, job, dsb.) terhapus otomatis (cascade).
+  const { error: payErr } = await supabase.from("payments").delete().eq("order_id", orderId);
+  if (payErr) return { error: "Gagal hapus pembayaran order: " + payErr.message };
+
   const { error } = await supabase.from("orders").delete().eq("id", orderId);
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.message.includes("foreign key") || (error as any).code === "23503") {
+      return { error: "Order masih terkait data lain yang terkunci sehingga belum bisa dihapus." };
+    }
+    return { error: error.message };
+  }
   revalidatePath("/orders");
   revalidatePath("/dashboard");
-  redirect("/orders");
+  return { ok: true };
 }
