@@ -64,8 +64,8 @@ export function AddOrder({ customers, products = [] }: { customers: Opt[]; produ
           className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/50 p-10"
           onClick={(e) => e.target === e.currentTarget && setOpen(false)}
         >
-          <form onSubmit={onSubmit} className="w-full max-w-[560px] rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#eef1f6] px-5 py-4">
+          <form onSubmit={onSubmit} className="w-full max-w-[560px] rounded-2xl bg-[var(--elev)] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h3 className="text-[16px] font-extrabold">Buat Order Baru</h3>
               <button type="button" onClick={() => setOpen(false)} className="text-ink-3">
                 ✕
@@ -122,7 +122,7 @@ export function AddOrder({ customers, products = [] }: { customers: Opt[]; produ
                 {err}
               </div>
             )}
-            <div className="flex justify-end gap-2.5 border-t border-[#eef1f6] px-5 py-4">
+            <div className="flex justify-end gap-2.5 border-t border-[var(--border)] px-5 py-4">
               <button type="button" className="btn" onClick={() => setOpen(false)}>
                 Batal
               </button>

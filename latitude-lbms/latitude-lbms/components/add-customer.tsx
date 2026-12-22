@@ -31,9 +31,9 @@ export function AddCustomer() {
         >
           <form
             onSubmit={onSubmit}
-            className="w-full max-w-[560px] rounded-2xl bg-white shadow-2xl"
+            className="w-full max-w-[560px] rounded-2xl bg-[var(--elev)] shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#eef1f6] px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h3 className="text-[16px] font-extrabold">Tambah Customer Baru</h3>
               <button type="button" onClick={() => setOpen(false)} className="text-ink-3">
                 ✕
@@ -70,7 +70,7 @@ export function AddCustomer() {
                 {err}
               </div>
             )}
-            <div className="flex justify-end gap-2.5 border-t border-[#eef1f6] px-5 py-4">
+            <div className="flex justify-end gap-2.5 border-t border-[var(--border)] px-5 py-4">
               <button type="button" className="btn" onClick={() => setOpen(false)}>
                 Batal
               </button>

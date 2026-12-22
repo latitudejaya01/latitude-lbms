@@ -29,7 +29,7 @@ export function UsersManager({ rows, meId }: { rows: Row[]; meId: string }) {
 
   return (
     <div className="card overflow-x-auto">
-      {msg && <div className="border-b border-[#eef1f6] px-4 py-2 text-[12.5px] text-ink-2">{msg}</div>}
+      {msg && <div className="border-b border-[var(--border)] px-4 py-2 text-[12.5px] text-ink-2">{msg}</div>}
       <table className="w-full text-[13px]">
         <thead>
           <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
@@ -41,7 +41,7 @@ export function UsersManager({ rows, meId }: { rows: Row[]; meId: string }) {
         </thead>
         <tbody>
           {rows.map((u) => (
-            <tr key={u.id} className="border-t border-[#eef1f6]">
+            <tr key={u.id} className="border-t border-[var(--border)]">
               <td className="px-[14px] py-3 font-bold">
                 {u.full_name}
                 {u.id === meId && <span className="ml-2 text-[11px] font-normal text-ink-3">(kamu)</span>}

@@ -38,9 +38,10 @@ export function Sidebar({ items }: { items: NavItem[] }) {
                       "relative flex items-center gap-3 rounded-[9px] px-3 py-2.5 text-[13.5px] font-semibold transition " +
                       (active
                         ? "bg-teal/10 text-white before:absolute before:left-0 before:top-[7px] before:bottom-[7px] before:w-[3px] before:rounded before:bg-teal before:content-['']"
-                        : "text-[#b4c1d4] hover:bg-white/5 hover:text-white")
+                        : "text-[#b4c1d4] hover:bg-[var(--elev)]/5 hover:text-white")
                     }
                   >
+                    <i className={"ti " + i.icon + " text-[17px] opacity-90"} aria-hidden="true" />
                     {i.label}
                   </Link>
                 );
