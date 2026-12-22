@@ -10,9 +10,16 @@ export type OrderRow = {
   work_order_no: string;
   status: string;
   total: number;
+  paid: number;
   deadline: string | null;
   customer: string;
 };
+
+function bayarStatus(total: number, paid: number): { key: string; label: string; cls: string } {
+  if (paid >= total && total > 0) return { key: "lunas", label: "Lunas", cls: "bg-[#e5f5ec] text-[#167a42]" };
+  if (paid > 0) return { key: "dp", label: "DP", cls: "bg-[#fbf1dc] text-[#8a5e13]" };
+  return { key: "belum", label: "Belum Bayar", cls: "bg-[#fbe7e8] text-[#a5292f]" };
+}
 
 function DeadlineBadge({ deadline, status }: { deadline: string | null; status: string }) {
   if (!deadline) return <span className="text-ink-3">-</span>;
@@ -35,18 +42,20 @@ function DeadlineBadge({ deadline, status }: { deadline: string | null; status: 
 export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; showTotal?: boolean }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [bayar, setBayar] = useState("");
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((o) => {
       if (status && o.status !== status) return false;
+      if (bayar && bayarStatus(o.total, o.paid).key !== bayar) return false;
       if (!needle) return true;
       return (
         o.work_order_no.toLowerCase().includes(needle) ||
         (o.customer || "").toLowerCase().includes(needle)
       );
     });
-  }, [rows, q, status]);
+  }, [rows, q, status, bayar]);
 
   return (
     <div>
@@ -60,6 +69,12 @@ export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; show
             className="input w-full !pl-9"
           />
         </div>
+        <select value={bayar} onChange={(e) => setBayar(e.target.value)} className="input !w-auto">
+          <option value="">Semua bayar</option>
+          <option value="lunas">Lunas</option>
+          <option value="dp">DP</option>
+          <option value="belum">Belum Bayar</option>
+        </select>
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="input !w-auto">
           <option value="">Semua status</option>
           {PIPELINE.map((p) => (
@@ -76,25 +91,29 @@ export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; show
               <th className="px-[14px] py-3">Work Order</th>
               <th className="px-[14px] py-3">Pelanggan</th>
               <th className="px-[14px] py-3">Status</th>
+              <th className="px-[14px] py-3">Bayar</th>
               {showTotal && <th className="px-[14px] py-3 text-right">Total</th>}
               <th className="px-[14px] py-3">Deadline</th>
             </tr>
           </thead>
           <tbody>
-            {filtered.map((o) => (
+            {filtered.map((o) => {
+              const bs = bayarStatus(o.total, o.paid);
+              return (
               <tr key={o.id} className="border-t border-[var(--border)] hover:bg-teal/5">
                 <td className="px-[14px] py-3 font-bold">
                   <Link href={`/orders/${o.id}`} className="text-teal-2 hover:underline">{o.work_order_no}</Link>
                 </td>
                 <td className="px-[14px] py-3">{o.customer || "-"}</td>
                 <td className="px-[14px] py-3">{o.status}</td>
+                <td className="px-[14px] py-3"><span className={"badge " + bs.cls}>{bs.label}</span></td>
                 {showTotal && <td className="px-[14px] py-3 text-right font-bold">{rp(o.total)}</td>}
                 <td className="px-[14px] py-3 text-[12px]"><DeadlineBadge deadline={o.deadline} status={o.status} /></td>
               </tr>
-            ))}
+            );})}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={showTotal ? 5 : 4} className="px-[14px] py-10 text-center text-ink-3">
+                <td colSpan={showTotal ? 6 : 5} className="px-[14px] py-10 text-center text-ink-3">
                   {rows.length === 0 ? "Belum ada order. Klik “Order Baru”." : "Tidak ada order yang cocok dengan pencarian."}
                 </td>
               </tr>

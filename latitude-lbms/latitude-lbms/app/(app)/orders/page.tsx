@@ -11,21 +11,26 @@ export default async function OrdersPage() {
   const profile = await requireProfile();
   const supabase = createClient();
 
-  const [{ data: orders }, { data: customers }, { data: products }] = await Promise.all([
+  const [{ data: orders }, { data: customers }, { data: products }, { data: payments }] = await Promise.all([
     supabase
       .from("orders")
       .select("id, work_order_no, status, order_date, deadline, total, customers(instansi, nama_pic)")
       .order("order_date", { ascending: false }),
     supabase.from("customers").select("id, instansi, nama_pic").order("created_at", { ascending: false }),
     supabase.from("products").select("id, nama, base_price").order("nama", { ascending: true }),
+    supabase.from("payments").select("order_id, amount"),
   ]);
 
   const rows = (orders ?? []) as unknown as Order[];
+  const paidByOrder = new Map<string, number>();
+  for (const p of (payments ?? []) as any[]) paidByOrder.set(p.order_id, (paidByOrder.get(p.order_id) ?? 0) + Number(p.amount ?? 0));
+
   const orderRows: OrderRow[] = rows.map((o) => ({
     id: o.id,
     work_order_no: o.work_order_no,
     status: o.status,
     total: Number(o.total ?? 0),
+    paid: paidByOrder.get(o.id) ?? 0,
     deadline: o.deadline ?? null,
     customer: (o.customers?.instansi ?? o.customers?.nama_pic ?? "") as string,
   }));

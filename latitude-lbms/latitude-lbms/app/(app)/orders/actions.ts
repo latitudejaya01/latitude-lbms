@@ -4,18 +4,42 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { PIPELINE } from "@/lib/types";
 
+type OrderItemInput = { product: string; qty: number; harga: number };
+
 export async function addOrder(formData: FormData) {
   const supabase = createClient();
 
   const customer_id = String(formData.get("customer_id") || "");
-  const product = String(formData.get("product") || "").trim();
-  const qty = Number(formData.get("qty") || 0);
-  const harga = Number(formData.get("harga") || 0);
   const deadline = String(formData.get("deadline") || "") || null;
-  if (!customer_id || !qty || !harga) {
-    return { error: "Customer, qty, dan harga wajib diisi." };
+
+  // Item bisa banyak (dikirim sebagai JSON di field "items"), atau fallback 1 item
+  let items: OrderItemInput[] = [];
+  const itemsRaw = String(formData.get("items") || "");
+  if (itemsRaw) {
+    try {
+      const parsed = JSON.parse(itemsRaw);
+      if (Array.isArray(parsed)) items = parsed;
+    } catch {
+      /* abaikan, pakai fallback */
+    }
   }
-  const total = qty * harga;
+  if (items.length === 0) {
+    items = [{
+      product: String(formData.get("product") || "").trim(),
+      qty: Number(formData.get("qty") || 0),
+      harga: Number(formData.get("harga") || 0),
+    }];
+  }
+
+  // Bersihkan & validasi
+  const clean = items
+    .map((it) => ({ product: String(it.product || "").trim() || "Produk", qty: Math.round(Number(it.qty) || 0), harga: Math.round(Number(it.harga) || 0) }))
+    .filter((it) => it.qty > 0 && it.harga >= 0);
+  if (!customer_id || clean.length === 0) {
+    return { error: "Customer dan minimal 1 item (qty & harga) wajib diisi." };
+  }
+
+  const total = clean.reduce((a, it) => a + it.qty * it.harga, 0);
 
   const { data: order, error } = await supabase
     .from("orders")
@@ -31,17 +55,60 @@ export async function addOrder(formData: FormData) {
 
   if (error || !order) return { error: error?.message ?? "Gagal membuat order." };
 
-  await supabase.from("order_items").insert({
+  const rows = clean.map((it) => ({
     order_id: order.id,
-    product_name: product || "Produk",
-    qty,
-    unit_price: harga,
-    line_total: total,
-  });
+    product_name: it.product,
+    qty: it.qty,
+    unit_price: it.harga,
+    line_total: it.qty * it.harga,
+  }));
+  await supabase.from("order_items").insert(rows);
 
   revalidatePath("/orders");
   revalidatePath("/dashboard");
   return { ok: true, work_order_no: order.work_order_no };
+}
+
+// Catat biaya produksi untuk sebuah order (masuk ke pengeluaran dgn order_id,
+// dipakai menghitung HPP & laba per order, dan muncul di Keuangan).
+const COST_CAT: Record<string, string> = {
+  "Bahan Baku": "bahan_baku",
+  "Jahit": "vendor_produksi",
+  "Sablon / Bordir": "vendor_produksi",
+  "Vendor Produksi": "vendor_produksi",
+  "Packaging": "bahan_baku",
+  "Lainnya": "lainnya",
+};
+export async function addOrderCost(orderId: string, formData: FormData) {
+  const supabase = createClient();
+  const komponen = String(formData.get("komponen") || "Lainnya");
+  const ket = String(formData.get("keterangan") || "").trim();
+  const amount = Number(formData.get("amount") || 0);
+  if (!orderId || !amount || amount <= 0) return { error: "Nominal biaya wajib diisi." };
+  const kategori = COST_CAT[komponen] ?? "lainnya";
+  const description = ket ? `${komponen} — ${ket}` : komponen;
+  const { error } = await supabase.from("expenses").insert({
+    kategori,
+    description,
+    amount,
+    method: "tunai",
+    expense_date: new Date().toISOString().slice(0, 10),
+    order_id: orderId,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/finance");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function deleteOrderCost(expenseId: string, orderId: string) {
+  const supabase = createClient();
+  const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
+  if (error) return { error: error.message };
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/finance");
+  return { ok: true };
 }
 
 export async function advanceOrder(orderId: string, currentStatus: string) {

@@ -12,6 +12,7 @@ import { WaTemplates } from "@/components/wa-templates";
 import { OrderNotes, type OrderNote } from "@/components/order-notes";
 import { NameImport } from "@/components/name-import";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
+import { CostForm, type CostRow } from "@/components/cost-form";
 import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
 import { PIPELINE, DELIVERED, type Order, type OrderItem, type Payment } from "@/lib/types";
@@ -63,11 +64,13 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   // Estimasi laba per order (HANYA Owner): HPP = biaya produksi + pengeluaran terkait order
   const isOwner = profile.role === "owner";
   let hpp = 0;
+  let orderCosts: CostRow[] = [];
   if (isOwner) {
     const [{ data: jobsForCost }, { data: ordExpenses }] = await Promise.all([
       supabase.from("production_jobs").select("id").eq("order_id", o.id),
-      supabase.from("expenses").select("amount").eq("order_id", o.id),
+      supabase.from("expenses").select("id, description, amount, expense_date").eq("order_id", o.id).order("expense_date", { ascending: false }),
     ]);
+    orderCosts = (ordExpenses ?? []) as CostRow[];
     const jobIds = (jobsForCost ?? []).map((j: any) => j.id);
     let prodCosts: any[] = [];
     if (jobIds.length) {
@@ -76,7 +79,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
     }
     hpp =
       prodCosts.reduce((a, c) => a + Number(c.amount ?? 0), 0) +
-      (ordExpenses ?? []).reduce((a, e) => a + Number(e.amount ?? 0), 0);
+      orderCosts.reduce((a, e) => a + Number(e.amount ?? 0), 0);
   }
   const margin = Number(o.total ?? 0) - hpp;
   const marginPct = Number(o.total ?? 0) > 0 ? Math.round((margin / Number(o.total)) * 100) : 0;
@@ -153,8 +156,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               </div>
             </div>
             {hpp === 0 && (
-              <p className="mt-2 text-[11.5px] text-ink-3">Belum ada biaya tercatat. Catat biaya produksi/pengeluaran untuk order ini agar laba terhitung akurat.</p>
+              <p className="mt-2 text-[11.5px] text-ink-3">Belum ada biaya tercatat — catat biaya di bawah agar laba terhitung akurat.</p>
             )}
+            <CostForm orderId={o.id} costs={orderCosts} />
           </div>
         )}
 
@@ -208,6 +212,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                       <td className="py-2 capitalize">{p.type}</td>
                       <td className="py-2 text-ink-3">{tgl(p.paid_at)}</td>
                       <td className="py-2 text-right font-bold text-[#167a42]">{rp(p.amount)}</td>
+                      <td className="py-2 text-right">
+                        <Link href={`/print/kuitansi/${p.id}`} target="_blank" className="text-[11.5px] font-semibold text-teal-2 hover:underline">⎙ Kuitansi</Link>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
