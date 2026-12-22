@@ -77,7 +77,7 @@ export default async function OrdersPage() {
             </thead>
             <tbody>
               {rows.map((o) => (
-                <tr key={o.id} className="border-t border-[#eef1f6] hover:bg-teal/5">
+                <tr key={o.id} className="border-t border-[var(--border)] hover:bg-teal/5">
                   <td className="px-[14px] py-3 font-bold">
                     <Link href={`/orders/${o.id}`} className="text-teal-2 hover:underline">
                       {o.work_order_no}

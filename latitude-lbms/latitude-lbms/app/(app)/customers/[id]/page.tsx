@@ -4,6 +4,8 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { EditCustomer } from "@/components/edit-customer";
+import { WaButton } from "@/components/wa-button";
+import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
 import type { Customer } from "@/lib/types";
 
@@ -28,18 +30,28 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
   const orders = (orderData ?? []) as { id: string; work_order_no: string; status: string; order_date: string; deadline: string | null; total: number }[];
   const totalBelanja = orders.reduce((a, o) => a + Number(o.total ?? 0), 0);
 
+  const company = await getCompany();
+  const waText =
+    `Halo ${c.nama_pic || "Kak"} 👋\n\nDari *${company.nama}*. ` +
+    `Terima kasih sudah mempercayakan kebutuhan konveksinya kepada kami 🙏`;
+
   return (
     <>
       <Topbar title={c.nama_pic} subtitle={`${c.customer_code} · ${c.instansi ?? ""}`} profile={profile} />
       <div className="w-full max-w-[1100px] p-6">
-        <Link href="/customers" className="mb-4 inline-block text-[13px] font-semibold text-teal-2">
-          ← Kembali ke daftar customer
-        </Link>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/customers" className="inline-block text-[13px] font-semibold text-teal-2">
+            ← Kembali ke daftar customer
+          </Link>
+          {c.whatsapp && (
+            <WaButton phone={c.whatsapp} text={waText} label="💬 Chat WhatsApp" variant="teal" />
+          )}
+        </div>
         <h2 className="mb-4 text-[20px] font-extrabold">Edit Customer</h2>
         <EditCustomer customer={c} />
 
         <div className="mt-6 card">
-          <div className="flex items-center justify-between border-b border-[#eef1f6] px-[18px] py-[15px]">
+          <div className="flex items-center justify-between border-b border-[var(--border)] px-[18px] py-[15px]">
             <h3 className="text-[14.5px] font-extrabold">Riwayat Order</h3>
             <div className="text-[12px] text-ink-2">
               {orders.length} order · total belanja <b className="text-ink">{rp(totalBelanja)}</b>
@@ -57,7 +69,7 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
               </thead>
               <tbody>
                 {orders.map((o) => (
-                  <tr key={o.id} className="border-t border-[#eef1f6] hover:bg-teal/5">
+                  <tr key={o.id} className="border-t border-[var(--border)] hover:bg-teal/5">
                     <td className="px-[14px] py-3 font-bold">
                       <Link href={`/orders/${o.id}`} className="text-teal-2 hover:underline">{o.work_order_no}</Link>
                     </td>

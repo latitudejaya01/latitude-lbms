@@ -94,21 +94,23 @@ export const PIPELINE: { key: string; label: string }[] = [
 
 export const DELIVERED = ["pelunasan_pengiriman", "aftersales"];
 
-export const EXPENSE_CATEGORIES: { label: string; tipe: "HPP" | "Opex" }[] = [
-  { label: "Bahan Baku (Kain)", tipe: "HPP" },
-  { label: "Benang & Aksesori", tipe: "HPP" },
-  { label: "Sablon & Bordir", tipe: "HPP" },
-  { label: "DP Vendor", tipe: "HPP" },
-  { label: "Pelunasan Vendor", tipe: "HPP" },
-  { label: "Packaging", tipe: "HPP" },
-  { label: "Gaji Karyawan", tipe: "Opex" },
-  { label: "Gaji Admin", tipe: "Opex" },
-  { label: "Gaji Owner", tipe: "Opex" },
-  { label: "Fee Squad / Freelance", tipe: "Opex" },
-  { label: "Komisi Marketing", tipe: "Opex" },
-  { label: "Marketing / Ads", tipe: "Opex" },
-  { label: "Sewa Tempat / Gudang", tipe: "Opex" },
-  { label: "Listrik & Internet", tipe: "Opex" },
-  { label: "Pengiriman / Ekspedisi", tipe: "Opex" },
-  { label: "Operasional Lain", tipe: "Opex" },
+// cat = kode enum yang diterima database (expense_category):
+// 'bahan_baku' | 'vendor_produksi' | 'gaji_komisi' | 'operasional' | 'marketing' | 'lainnya'
+export const EXPENSE_CATEGORIES: { label: string; tipe: "HPP" | "Opex"; cat: string }[] = [
+  { label: "Bahan Baku (Kain)", tipe: "HPP", cat: "bahan_baku" },
+  { label: "Benang & Aksesori", tipe: "HPP", cat: "bahan_baku" },
+  { label: "Sablon & Bordir", tipe: "HPP", cat: "vendor_produksi" },
+  { label: "DP Vendor", tipe: "HPP", cat: "vendor_produksi" },
+  { label: "Pelunasan Vendor", tipe: "HPP", cat: "vendor_produksi" },
+  { label: "Packaging", tipe: "HPP", cat: "bahan_baku" },
+  { label: "Gaji Karyawan", tipe: "Opex", cat: "gaji_komisi" },
+  { label: "Gaji Admin", tipe: "Opex", cat: "gaji_komisi" },
+  { label: "Gaji Owner", tipe: "Opex", cat: "gaji_komisi" },
+  { label: "Fee Squad / Freelance", tipe: "Opex", cat: "gaji_komisi" },
+  { label: "Komisi Marketing", tipe: "Opex", cat: "gaji_komisi" },
+  { label: "Marketing / Ads", tipe: "Opex", cat: "marketing" },
+  { label: "Sewa Tempat / Gudang", tipe: "Opex", cat: "operasional" },
+  { label: "Listrik & Internet", tipe: "Opex", cat: "operasional" },
+  { label: "Pengiriman / Ekspedisi", tipe: "Opex", cat: "operasional" },
+  { label: "Operasional Lain", tipe: "Opex", cat: "operasional" },
 ];

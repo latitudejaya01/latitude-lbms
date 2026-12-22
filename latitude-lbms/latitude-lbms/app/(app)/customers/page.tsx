@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { AddCustomer } from "@/components/add-customer";
+import { WaButton } from "@/components/wa-button";
 import { rpc } from "@/lib/format";
 import type { Customer } from "@/lib/types";
 
@@ -52,7 +53,7 @@ export default async function CustomersPage() {
               {rows.map((c) => {
                 const s = STATUS_LABEL[c.status] ?? { t: c.status, c: "bg-[#eef1f6] text-ink-2" };
                 return (
-                  <tr key={c.id} className="border-t border-[#eef1f6] hover:bg-teal/5">
+                  <tr key={c.id} className="border-t border-[var(--border)] hover:bg-teal/5">
                     <td className="px-[14px] py-3 font-bold">
                       <Link href={`/customers/${c.id}`} className="text-teal-2 hover:underline">
                         {c.customer_code}
@@ -63,7 +64,18 @@ export default async function CustomersPage() {
                       <div className="text-[11.5px] text-ink-3">{c.instansi}</div>
                     </td>
                     <td className="px-[14px] py-3">
-                      {c.whatsapp}
+                      <div className="flex items-center gap-2">
+                        <span>{c.whatsapp || <span className="text-ink-3">-</span>}</span>
+                        {c.whatsapp && (
+                          <WaButton
+                            phone={c.whatsapp}
+                            text={`Halo ${c.nama_pic || "Kak"} 👋`}
+                            label="💬 WA"
+                            variant="teal"
+                            small
+                          />
+                        )}
+                      </div>
                       <div className="text-[11.5px] text-ink-3">{c.instagram}</div>
                     </td>
                     <td className="px-[14px] py-3">{c.produk_minat}</td>

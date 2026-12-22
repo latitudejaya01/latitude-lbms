@@ -9,6 +9,7 @@ export type NavItem = {
   roles: UserRole[];
 };
 
+// Aktif: Dashboard, Customer & CRM, Sales & Order, Keuangan.
 export const NAV: NavItem[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard", section: "Utama", icon: "ti-layout-dashboard", roles: ["owner", "finance", "marketing", "sales", "produksi", "gudang"] },
   { key: "customers", label: "Customer & CRM", href: "/customers", section: "Penjualan", icon: "ti-users", roles: ["owner", "marketing", "sales"] },

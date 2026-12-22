@@ -30,7 +30,7 @@ export default async function InsightsPage() {
             {ins.deadlineAlerts.length ? (
               <div className="flex flex-col gap-2">
                 {ins.deadlineAlerts.map((a) => (
-                  <div key={a.wo} className="flex items-center justify-between rounded-lg bg-[#fafbfc] px-3 py-2 text-[13px]">
+                  <div key={a.wo} className="flex items-center justify-between rounded-lg bg-[var(--subtle)] px-3 py-2 text-[13px]">
                     <span><b>{a.wo}</b> · {a.customer}</span>
                     <span className={"badge " + (a.daysLeft < 0 ? "bg-[#fbe7e8] text-[#a5292f]" : a.daysLeft <= 3 ? "bg-[#fbf1dc] text-[#8a5e13]" : "bg-[#e7f0fc] text-[#235aa8]")}>
                       {a.daysLeft < 0 ? `Lewat ${Math.abs(a.daysLeft)} hari` : a.daysLeft === 0 ? "Hari ini" : `${a.daysLeft} hari lagi`}

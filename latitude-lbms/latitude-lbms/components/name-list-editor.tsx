@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveNameList } from "@/app/(app)/orders/actions";
+import { normalizeSize, sortSizes } from "@/lib/sizes";
 
-type Row = { no: number | null; nama: string; size: string | null };
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+type Row = { no: number | null; nama: string; size: string | null; no_punggung?: string | null; catatan?: string | null };
 
 export function NameListEditor({ orderId, rows, canManage }: { orderId: string; rows: Row[]; canManage: boolean }) {
   const router = useRouter();
@@ -14,8 +14,16 @@ export function NameListEditor({ orderId, rows, canManage }: { orderId: string; 
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const rekap = SIZES.map((s) => ({ s, n: rows.filter((r) => (r.size || "").toUpperCase() === s).length }));
+  const rekapMap = new Map<string, number>();
+  rows.forEach((r) => {
+    if (!r.size) return;
+    const s = normalizeSize(r.size);
+    rekapMap.set(s, (rekapMap.get(s) ?? 0) + 1);
+  });
+  const rekap = sortSizes(Array.from(rekapMap, ([s, n]) => ({ s, size_label: s, n })));
   const total = rows.length;
+  const hasBack = rows.some((r) => r.no_punggung);
+  const hasNote = rows.some((r) => r.catatan);
 
   function save() {
     setErr(null);
@@ -43,8 +51,8 @@ export function NameListEditor({ orderId, rows, canManage }: { orderId: string; 
       {total > 0 && (
         <div className="mb-3 flex flex-wrap gap-2 text-[12px]">
           {rekap.map((r) => (
-            <span key={r.s} className="rounded-md bg-[var(--field)] px-2.5 py-1 font-bold">
-              {r.s}: {r.n}
+            <span key={r.size_label} className="rounded-md bg-[var(--field)] px-2.5 py-1 font-bold">
+              {r.size_label}: {r.n}
             </span>
           ))}
           <span className="rounded-md bg-teal/15 px-2.5 py-1 font-extrabold text-teal-2">Total: {total}</span>
@@ -72,14 +80,25 @@ export function NameListEditor({ orderId, rows, canManage }: { orderId: string; 
       )}
 
       {total > 0 ? (
-        <div className="max-h-[220px] overflow-auto rounded-lg border border-[var(--border)]">
+        <div className="max-h-[260px] overflow-auto rounded-lg border border-[var(--border)]">
           <table className="w-full text-[12px]">
+            <thead className="sticky top-0 bg-[var(--elev)]">
+              <tr className="text-left text-[10.5px] uppercase text-ink-3">
+                <th className="w-8 px-2 py-1.5">No</th>
+                <th className="px-2 py-1.5">Nama</th>
+                {hasBack && <th className="w-14 px-2 py-1.5">No Pgg</th>}
+                <th className="w-12 px-2 py-1.5 text-right">Ukuran</th>
+                {hasNote && <th className="px-2 py-1.5">Catatan</th>}
+              </tr>
+            </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={i} className="border-b border-[var(--border)] last:border-0">
+                <tr key={i} className="border-t border-[var(--border)]">
                   <td className="w-8 px-2 py-1.5 text-ink-3">{r.no ?? i + 1}</td>
                   <td className="px-2 py-1.5 font-semibold">{r.nama}</td>
-                  <td className="w-12 px-2 py-1.5 text-right font-bold">{r.size}</td>
+                  {hasBack && <td className="px-2 py-1.5">{r.no_punggung ?? "-"}</td>}
+                  <td className="w-12 px-2 py-1.5 text-right font-bold">{r.size ? normalizeSize(r.size) : "-"}</td>
+                  {hasNote && <td className="px-2 py-1.5 text-ink-3">{r.catatan ?? ""}</td>}
                 </tr>
               ))}
             </tbody>

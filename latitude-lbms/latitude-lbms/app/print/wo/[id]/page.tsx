@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/company";
 import { PrintBar } from "@/components/print-button";
 import { rp, tgl } from "@/lib/format";
+import { normalizeSize, sortSizes } from "@/lib/sizes";
 import { type Order, type OrderItem, type Payment } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -59,10 +60,10 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
   const [{ data: items }, { data: payments }, { data: names }] = await Promise.all([
     supabase.from("order_items").select("id, order_id, product_name, material_name, qty, unit_price, line_total").eq("order_id", o.id),
     supabase.from("payments").select("id, order_id, type, amount, method, paid_at").eq("order_id", o.id),
-    supabase.from("order_name_list").select("no, nama, size").eq("order_id", o.id).order("no", { ascending: true }),
+    supabase.from("order_name_list").select("no, nama, size, no_punggung, catatan").eq("order_id", o.id).order("no", { ascending: true }),
   ]);
   const its = (items ?? []) as OrderItem[];
-  const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null }[];
+  const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];
   const pays = (payments ?? []) as Payment[];
   const paid = pays.reduce((a, p) => a + Number(p.amount ?? 0), 0);
   const dp = pays.filter((p) => p.type === "dp").reduce((a, p) => a + Number(p.amount ?? 0), 0);
@@ -71,7 +72,9 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
   const perPcs = totalQty > 0 ? Math.round(Number(o.total ?? 0) / totalQty) : 0;
   const produkNama = its.map((i) => i.product_name).filter(Boolean).join(", ") || "-";
 
-  const rekap = SIZES.map((s) => ({ s, n: nameRows.filter((r) => normSize(r.size) === s).length }));
+  const rekapMap = new Map<string, number>();
+  nameRows.forEach((r) => { if (r.size) { const s = normalizeSize(r.size); rekapMap.set(s, (rekapMap.get(s) ?? 0) + 1); } });
+  const rekap = sortSizes(Array.from(rekapMap, ([size_label, n]) => ({ size_label, n })));
 
   return (
     <div className="p-6">
@@ -170,7 +173,7 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
         <div className="mb-1 text-[11.5px] font-bold text-ink-2">a. Rekap jumlah per size</div>
         <div className="mb-3 flex flex-wrap gap-2 text-[11.5px]">
           {rekap.map((r) => (
-            <span key={r.s} className="rounded border border-[#c7ced9] bg-[#e3f6f2] px-2 py-0.5 font-bold">{r.s}: {r.n}</span>
+            <span key={r.size_label} className="rounded border border-[#c7ced9] bg-[#e3f6f2] px-2 py-0.5 font-bold">{r.size_label}: {r.n}</span>
           ))}
           <span className="rounded border border-[#c7ced9] bg-[#f4f6f9] px-2 py-0.5 font-extrabold">Total: {nameRows.length}</span>
         </div>
@@ -200,10 +203,10 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
                 <tr key={i}>
                   <td className={cell + " text-center text-ink-3"}>{r.no ?? i + 1}</td>
                   <td className={cell}>{r.nama}</td>
-                  <td className={blank}></td>
+                  <td className={(r.no_punggung ? cell : blank) + " text-center font-bold"}>{r.no_punggung ?? ""}</td>
                   <td className={cell + " text-center font-bold"}>{normSize(r.size)}</td>
                   <td className={blank}></td>
-                  <td className={blank}></td>
+                  <td className={r.catatan ? cell : blank}>{r.catatan ?? ""}</td>
                 </tr>
               ))}
             </tbody>

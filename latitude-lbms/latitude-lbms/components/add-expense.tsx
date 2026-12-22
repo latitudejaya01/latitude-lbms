@@ -17,6 +17,11 @@ export function AddExpense() {
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    // Kirim KODE enum yang valid ke database (bukan label), agar tidak error.
+    const found = EXPENSE_CATEGORIES.find((c) => c.label === kategori);
+    fd.set("kategori", found?.cat ?? "lainnya");
+    // Simpan label kategori ke keterangan bila keterangan dikosongkan.
+    if (!String(fd.get("description") || "").trim()) fd.set("description", kategori);
     setErr(null);
     start(async () => {
       const res = await addExpense(fd);

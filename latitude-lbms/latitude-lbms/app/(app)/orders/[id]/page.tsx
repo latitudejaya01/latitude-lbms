@@ -8,6 +8,10 @@ import { NameListEditor } from "@/components/name-list-editor";
 import { DesignUploader } from "@/components/design-uploader";
 import { PaymentForm } from "@/components/payment-form";
 import { WaButton } from "@/components/wa-button";
+import { WaTemplates } from "@/components/wa-templates";
+import { OrderNotes, type OrderNote } from "@/components/order-notes";
+import { NameImport } from "@/components/name-import";
+import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
 import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
 import { PIPELINE, DELIVERED, type Order, type OrderItem, type Payment } from "@/lib/types";
@@ -26,14 +30,32 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   if (!order) notFound();
   const o = order as unknown as Order;
 
-  const [{ data: items }, { data: payments }, { data: names }] = await Promise.all([
+  const [{ data: items }, { data: payments }, { data: names }, { data: notes }] = await Promise.all([
     supabase.from("order_items").select("id, order_id, product_name, material_name, qty, unit_price, line_total").eq("order_id", o.id),
     supabase.from("payments").select("id, order_id, type, amount, method, paid_at").eq("order_id", o.id).order("paid_at", { ascending: true }),
-    supabase.from("order_name_list").select("no, nama, size").eq("order_id", o.id).order("no", { ascending: true }),
+    supabase.from("order_name_list").select("no, nama, size, no_punggung, catatan").eq("order_id", o.id).order("no", { ascending: true }),
+    supabase.from("order_notes").select("id, kind, body, tindakan, status, created_at").eq("order_id", o.id).order("created_at", { ascending: false }),
   ]);
   const its = (items ?? []) as OrderItem[];
   const pays = (payments ?? []) as Payment[];
-  const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null }[];
+  const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];
+  const noteRows = (notes ?? []) as OrderNote[];
+
+  // After-sales: ambil daftar foto lalu buat link bertanda tangan (HD) untuk ditampilkan/diunduh
+  const { data: photoRows } = await supabase
+    .from("order_photos")
+    .select("id, path, caption, created_at")
+    .eq("order_id", o.id)
+    .order("created_at", { ascending: false });
+  const basePhotos = (photoRows ?? []) as { id: string; path: string; caption: string | null; created_at: string }[];
+  let photos: OrderPhoto[] = basePhotos.map((p) => ({ ...p, signedUrl: null }));
+  if (basePhotos.length) {
+    const { data: signed } = await supabase.storage
+      .from("aftersales")
+      .createSignedUrls(basePhotos.map((p) => p.path), 3600);
+    const urlByPath = new Map((signed ?? []).map((s) => [s.path as string, s.signedUrl]));
+    photos = basePhotos.map((p) => ({ ...p, signedUrl: urlByPath.get(p.path) ?? null }));
+  }
 
   const paid = pays.reduce((a, p) => a + Number(p.amount ?? 0), 0);
   const sisa = Number(o.total ?? 0) - paid;
@@ -116,7 +138,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               </thead>
               <tbody>
                 {its.map((it) => (
-                  <tr key={it.id} className="border-t border-[#eef1f6]">
+                  <tr key={it.id} className="border-t border-[var(--border)]">
                     <td className="py-2">{it.product_name}</td>
                     <td className="py-2 text-right">{it.qty}</td>
                     <td className="py-2 text-right">{rp(it.unit_price)}</td>
@@ -134,7 +156,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               <table className="w-full text-[12.5px]">
                 <tbody>
                   {pays.map((p) => (
-                    <tr key={p.id} className="border-t border-[#eef1f6]">
+                    <tr key={p.id} className="border-t border-[var(--border)]">
                       <td className="py-2 capitalize">{p.type}</td>
                       <td className="py-2 text-ink-3">{tgl(p.paid_at)}</td>
                       <td className="py-2 text-right font-bold text-[#167a42]">{rp(p.amount)}</td>
@@ -162,12 +184,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                           ? "bg-teal text-[#06201c]"
                           : current
                           ? "bg-navy text-white ring-4 ring-teal/15"
-                          : "border-2 border-[#e6eaf0] bg-white text-ink-3")
+                          : "border-2 border-[var(--border)] bg-[var(--elev)] text-ink-3")
                       }
                     >
                       {done ? "✓" : i + 1}
                     </span>
-                    <span className={"text-[13px] " + (current ? "font-extrabold text-navy" : done ? "text-ink-2" : "text-ink-3")}>
+                    <span className={"text-[13px] " + (current ? "font-extrabold text-ink" : done ? "text-ink-2" : "text-ink-3")}>
                       {p.label}
                       {DELIVERED.includes(p.key) && " (barang terkirim)"}
                     </span>
@@ -190,7 +212,36 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         </div>
 
         <div className="mt-4">
+          <NameImport orderId={o.id} canManage={canManage} />
+        </div>
+
+        <div className="mt-4">
           <NameListEditor orderId={o.id} rows={nameRows} canManage={canManage} />
+        </div>
+
+        <div className="mt-4">
+          <OrderNotes orderId={o.id} notes={noteRows} canManage={canManage} />
+        </div>
+
+        <div className="mt-4">
+          <AfterSalesPhotos orderId={o.id} photos={photos} canManage={canManage} />
+        </div>
+
+        <div className="mt-4">
+          <WaTemplates
+            phone={o.customers?.whatsapp ?? null}
+            namaPic={o.customers?.nama_pic ?? ""}
+            companyName={company.nama}
+            woNo={o.work_order_no}
+            total={Number(o.total ?? 0)}
+            paid={paid}
+            sisa={sisa}
+            dp={dp}
+            bankName={company.bank_name}
+            bankNo={company.bank_no}
+            bankAtasnama={company.bank_atasnama}
+            deadline={o.deadline ?? null}
+          />
         </div>
       </div>
     </>

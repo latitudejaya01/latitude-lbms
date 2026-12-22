@@ -53,7 +53,7 @@ export default async function ProductionPage() {
             <h3 className="mb-2 text-[13px] font-extrabold">Order siap diproduksi (belum ada job)</h3>
             <div className="flex flex-col gap-2">
               {needJob.map((o: any) => (
-                <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#fafbfc] px-3 py-2 text-[13px]">
+                <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--subtle)] px-3 py-2 text-[13px]">
                   <span>
                     <b>{o.work_order_no}</b> · {o.customers?.instansi ?? o.customers?.nama_pic} · deadline {tgl(o.deadline)}
                   </span>
@@ -79,7 +79,7 @@ export default async function ProductionPage() {
             </thead>
             <tbody>
               {jobList.map((j) => (
-                <tr key={j.id} className="border-t border-[#eef1f6] align-top">
+                <tr key={j.id} className="border-t border-[var(--border)] align-top">
                   <td className="px-[14px] py-3 font-bold">{j.orders?.work_order_no}</td>
                   <td className="px-[14px] py-3">{j.orders?.customers?.instansi ?? j.orders?.customers?.nama_pic}</td>
                   <td className="px-[14px] py-3">
