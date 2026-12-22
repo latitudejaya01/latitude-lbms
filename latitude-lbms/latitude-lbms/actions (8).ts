@@ -1,0 +1,46 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+export async function addPayment(formData: FormData) {
+  const supabase = createClient();
+  const order_id = String(formData.get("order_id") || "");
+  const amount = Number(formData.get("amount") || 0);
+  const type = String(formData.get("type") || "dp");
+  const method = String(formData.get("method") || "transfer");
+  const paid_at = String(formData.get("paid_at") || new Date().toISOString().slice(0, 10));
+  if (!order_id || !amount) return { error: "Order & nominal wajib diisi." };
+
+  const { error } = await supabase.from("payments").insert({
+    order_id,
+    type,
+    amount,
+    method,
+    paid_at,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/finance");
+  revalidatePath("/dashboard");
+  revalidatePath(`/orders/${order_id}`);
+  return { ok: true };
+}
+
+export async function addExpense(formData: FormData) {
+  const supabase = createClient();
+  const amount = Number(formData.get("amount") || 0);
+  const kategori = String(formData.get("kategori") || "");
+  if (!amount || !kategori) return { error: "Kategori & nominal wajib diisi." };
+
+  const { error } = await supabase.from("expenses").insert({
+    kategori,
+    description: String(formData.get("description") || "") || "-",
+    amount,
+    method: String(formData.get("method") || "transfer"),
+    expense_date: String(formData.get("expense_date") || new Date().toISOString().slice(0, 10)),
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/finance");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
