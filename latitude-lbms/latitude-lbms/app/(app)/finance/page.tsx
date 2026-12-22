@@ -4,6 +4,7 @@ import { getFinance } from "@/lib/finance";
 import { Topbar } from "@/components/topbar";
 import { AddPayment } from "@/components/add-payment";
 import { AddExpense } from "@/components/add-expense";
+import { DeleteFinanceButton } from "@/components/delete-finance-button";
 import { rp, rpc, tgl } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -83,15 +84,16 @@ export default async function FinancePage() {
             <div className="overflow-x-auto">
               <table className="w-full text-[13px]">
                 <tbody>
-                  {f.payments.slice(0, 8).map((p) => (
+                  {f.payments.slice(0, 20).map((p) => (
                     <tr key={p.id} className="border-t border-[var(--border)]">
                       <td className="px-[14px] py-2.5 font-bold">{p.orders?.work_order_no ?? "-"}</td>
                       <td className="px-[14px] py-2.5 capitalize text-ink-2">{p.type}</td>
                       <td className="px-[14px] py-2.5 text-ink-3">{tgl(p.paid_at)}</td>
                       <td className="px-[14px] py-2.5 text-right font-bold text-[#167a42]">{rp(p.amount)}</td>
+                      <td className="px-[14px] py-2.5 text-right"><DeleteFinanceButton id={p.id} kind="payment" /></td>
                     </tr>
                   ))}
-                  {f.payments.length === 0 && <tr><td className="px-[14px] py-8 text-center text-ink-3" colSpan={4}>Belum ada pembayaran.</td></tr>}
+                  {f.payments.length === 0 && <tr><td className="px-[14px] py-8 text-center text-ink-3" colSpan={5}>Belum ada pembayaran.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -102,14 +104,15 @@ export default async function FinancePage() {
             <div className="overflow-x-auto">
               <table className="w-full text-[13px]">
                 <tbody>
-                  {f.expenses.slice(0, 8).map((e) => (
+                  {f.expenses.slice(0, 20).map((e) => (
                     <tr key={e.id} className="border-t border-[var(--border)]">
-                      <td className="px-[14px] py-2.5">{e.kategori}</td>
+                      <td className="px-[14px] py-2.5">{e.description || e.kategori}</td>
                       <td className="px-[14px] py-2.5 text-ink-3">{tgl(e.expense_date)}</td>
                       <td className="px-[14px] py-2.5 text-right font-bold text-[#cf3b43]">{rp(e.amount)}</td>
+                      <td className="px-[14px] py-2.5 text-right"><DeleteFinanceButton id={e.id} kind="expense" /></td>
                     </tr>
                   ))}
-                  {f.expenses.length === 0 && <tr><td className="px-[14px] py-8 text-center text-ink-3" colSpan={3}>Belum ada pengeluaran.</td></tr>}
+                  {f.expenses.length === 0 && <tr><td className="px-[14px] py-8 text-center text-ink-3" colSpan={4}>Belum ada pengeluaran.</td></tr>}
                 </tbody>
               </table>
             </div>

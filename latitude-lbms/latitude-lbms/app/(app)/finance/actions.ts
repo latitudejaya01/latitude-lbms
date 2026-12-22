@@ -26,6 +26,24 @@ export async function addPayment(formData: FormData) {
   return { ok: true };
 }
 
+export async function deletePayment(id: string) {
+  const supabase = createClient();
+  const { error } = await supabase.from("payments").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/finance");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function deleteExpense(id: string) {
+  const supabase = createClient();
+  const { error } = await supabase.from("expenses").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/finance");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
 export async function addExpense(formData: FormData) {
   const supabase = createClient();
   const amount = Number(formData.get("amount") || 0);
