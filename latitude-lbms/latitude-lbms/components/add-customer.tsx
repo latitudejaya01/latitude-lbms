@@ -29,7 +29,7 @@ export function AddCustomer() {
       </button>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/50 p-10"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/50 p-3 sm:p-10"
           onClick={(e) => e.target === e.currentTarget && setOpen(false)}
         >
           <form

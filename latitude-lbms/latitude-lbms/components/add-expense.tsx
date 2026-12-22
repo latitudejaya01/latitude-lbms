@@ -37,7 +37,7 @@ export function AddExpense() {
     <>
       <button className="btn" onClick={() => setOpen(true)}>+ Catat Pengeluaran</button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/50 p-10" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/50 p-3 sm:p-10" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <form onSubmit={onSubmit} className="w-full max-w-[520px] rounded-2xl bg-[var(--elev)] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h3 className="text-[16px] font-extrabold">Catat Pengeluaran</h3>

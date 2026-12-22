@@ -1,0 +1,65 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { NavItem } from "@/lib/nav";
+
+export function MobileNav({ items }: { items: NavItem[] }) {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const sections = Array.from(new Set(items.map((i) => i.section)));
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Buka menu"
+        className="-ml-1 mr-1 flex h-9 w-9 flex-none items-center justify-center rounded-lg text-ink hover:bg-[var(--elev)] md:hidden"
+      >
+        <i className="ti ti-menu-2 text-[22px]" aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div className="fixed inset-0 z-[60] md:hidden">
+          <div className="absolute inset-0 bg-black/55" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-[262px] flex-col bg-navy text-[#cdd7e6] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-[18px] py-4">
+              <div className="flex items-center gap-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/latitude-logo-white.png" alt="Latitude" className="h-8 w-auto" />
+                <div className="text-[13.5px] font-extrabold tracking-wide text-white">LATITUDE</div>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Tutup" className="text-[20px] text-[#9fb0c9]">✕</button>
+            </div>
+            <nav className="flex-1 overflow-y-auto p-2.5">
+              {sections.map((sec) => (
+                <div key={sec}>
+                  <div className="px-3 pb-1.5 pt-3 text-[10.5px] font-bold uppercase tracking-wider text-[#5f6f88]">{sec}</div>
+                  {items.filter((i) => i.section === sec).map((i) => {
+                    const active = pathname === i.href || pathname.startsWith(i.href + "/");
+                    return (
+                      <Link
+                        key={i.key}
+                        href={i.href}
+                        onClick={() => setOpen(false)}
+                        className={
+                          "flex items-center gap-3 rounded-[9px] px-3 py-2.5 text-[13.5px] font-semibold transition " +
+                          (active ? "bg-teal/15 text-white" : "text-[#b4c1d4] hover:bg-white/5 hover:text-white")
+                        }
+                      >
+                        <i className={"ti " + i.icon + " text-[17px] opacity-90"} aria-hidden="true" />
+                        {i.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              ))}
+            </nav>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
