@@ -41,8 +41,8 @@ export async function updateSession(request: NextRequest) {
   }
 
   const path = request.nextUrl.pathname;
-  const isAuthPage = path === "/login";
-  const isPublic = isAuthPage || path.startsWith("/_next") || path === "/favicon.ico";
+  const isAuthPage = path === "/login" || path === "/register";
+  const isPublic = isAuthPage || path === "/nonaktif" || path.startsWith("/_next") || path === "/favicon.ico";
 
   // Belum login & bukan halaman publik -> ke /login
   if (!user && !isPublic) {

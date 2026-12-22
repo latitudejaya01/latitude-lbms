@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getCompany } from "@/lib/company";
 import { PrintBar } from "@/components/print-button";
 import { rp, tgl } from "@/lib/format";
 import { type Order, type OrderItem, type Payment } from "@/lib/types";
@@ -44,6 +45,7 @@ function normSize(s: string | null): string {
 export default async function WOPrint({ params }: { params: { id: string } }) {
   await requireProfile();
   const supabase = createClient();
+  const company = await getCompany();
   const { data: order } = await supabase
     .from("orders")
     .select(
@@ -78,10 +80,13 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
         {/* HEADER */}
         <div className="flex items-start justify-between border-b-[3px] border-navy pb-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-gradient-to-br from-teal to-teal-2 text-[18px] font-black text-[#06201c]">L</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/latitude-logo.png" alt={company.nama} className="h-12 w-auto" />
             <div>
-              <b className="block text-[15px]">LATITUDE PROJECT</b>
-              <span className="block text-[11px] text-ink-2">Konveksi &amp; Custom Apparel · Depok</span>
+              <b className="block text-[15px]">{company.nama.toUpperCase()}</b>
+              <span className="block text-[10.5px] text-ink-2">{company.tagline}</span>
+              <span className="block text-[10.5px] text-ink-2">{company.alamat}{company.kota ? ", " + company.kota : ""}</span>
+              <span className="block text-[10.5px] text-ink-2">{company.kontak}{company.instagram ? " · " + company.instagram : ""}</span>
             </div>
           </div>
           <div className="text-right">
@@ -217,7 +222,7 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
           </tbody>
         </table>
         <div className="mt-2 rounded-lg border border-[#c7ced9] bg-[#fafbfc] p-2.5 text-[11.5px]">
-          <b>Pembayaran — Transfer BANK BCA 7475208617</b> a.n. IHSAN FADHILAH. Cantumkan No. WO/Invoice pada berita transfer.
+          <b>Pembayaran — Transfer {company.bank_name} {company.bank_no}</b> a.n. {company.bank_atasnama}. Cantumkan No. WO/Invoice pada berita transfer.
         </div>
 
         {/* 7. KETENTUAN PRODUKSI */}

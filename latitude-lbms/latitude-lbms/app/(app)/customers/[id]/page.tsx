@@ -4,6 +4,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { EditCustomer } from "@/components/edit-customer";
+import { rp, tgl } from "@/lib/format";
 import type { Customer } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,14 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
   if (!data) notFound();
   const c = data as Customer;
 
+  const { data: orderData } = await supabase
+    .from("orders")
+    .select("id, work_order_no, status, order_date, deadline, total")
+    .eq("customer_id", params.id)
+    .order("order_date", { ascending: false });
+  const orders = (orderData ?? []) as { id: string; work_order_no: string; status: string; order_date: string; deadline: string | null; total: number }[];
+  const totalBelanja = orders.reduce((a, o) => a + Number(o.total ?? 0), 0);
+
   return (
     <>
       <Topbar title={c.nama_pic} subtitle={`${c.customer_code} · ${c.instansi ?? ""}`} profile={profile} />
@@ -28,6 +37,42 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
         </Link>
         <h2 className="mb-4 text-[20px] font-extrabold">Edit Customer</h2>
         <EditCustomer customer={c} />
+
+        <div className="mt-6 card">
+          <div className="flex items-center justify-between border-b border-[#eef1f6] px-[18px] py-[15px]">
+            <h3 className="text-[14.5px] font-extrabold">Riwayat Order</h3>
+            <div className="text-[12px] text-ink-2">
+              {orders.length} order · total belanja <b className="text-ink">{rp(totalBelanja)}</b>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
+                  <th className="px-[14px] py-3">Work Order</th>
+                  <th className="px-[14px] py-3">Tanggal</th>
+                  <th className="px-[14px] py-3">Status</th>
+                  <th className="px-[14px] py-3 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((o) => (
+                  <tr key={o.id} className="border-t border-[#eef1f6] hover:bg-teal/5">
+                    <td className="px-[14px] py-3 font-bold">
+                      <Link href={`/orders/${o.id}`} className="text-teal-2 hover:underline">{o.work_order_no}</Link>
+                    </td>
+                    <td className="px-[14px] py-3 text-ink-2">{tgl(o.order_date)}</td>
+                    <td className="px-[14px] py-3">{o.status}</td>
+                    <td className="px-[14px] py-3 text-right font-bold">{rp(o.total)}</td>
+                  </tr>
+                ))}
+                {orders.length === 0 && (
+                  <tr><td colSpan={4} className="px-[14px] py-8 text-center text-ink-3">Belum ada order dari customer ini.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </>
   );

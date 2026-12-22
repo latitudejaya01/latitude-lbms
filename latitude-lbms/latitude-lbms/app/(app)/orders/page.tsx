@@ -4,7 +4,25 @@ import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { AddOrder } from "@/components/add-order";
 import { rp, tgl } from "@/lib/format";
-import type { Order } from "@/lib/types";
+import { DELIVERED, type Order } from "@/lib/types";
+
+function deadlineBadge(deadline: string | null, status: string) {
+  if (!deadline) return <span className="text-ink-3">-</span>;
+  if (DELIVERED.includes(status)) return <span className="text-ink-2">{tgl(deadline)}</span>;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(deadline).getTime() - today.getTime()) / 86400000);
+  const late = days < 0;
+  const soon = days >= 0 && days <= 3;
+  if (!late && !soon) return <span className="text-ink-2">{tgl(deadline)}</span>;
+  const cls = late ? "bg-[#fbe7e8] text-[#a5292f]" : "bg-[#fbf1dc] text-[#8a5e13]";
+  const ket = late ? `telat ${Math.abs(days)}h` : days === 0 ? "hari ini" : `${days}h lagi`;
+  return (
+    <span>
+      {tgl(deadline)} <span className={"badge ml-1 " + cls}>{ket}</span>
+    </span>
+  );
+}
 
 export const dynamic = "force-dynamic";
 
@@ -12,18 +30,24 @@ export default async function OrdersPage() {
   const profile = await requireProfile();
   const supabase = createClient();
 
-  const [{ data: orders }, { data: customers }] = await Promise.all([
+  const [{ data: orders }, { data: customers }, { data: products }] = await Promise.all([
     supabase
       .from("orders")
       .select("id, work_order_no, status, order_date, deadline, total, customers(instansi, nama_pic)")
       .order("order_date", { ascending: false }),
     supabase.from("customers").select("id, instansi, nama_pic").order("created_at", { ascending: false }),
+    supabase.from("products").select("id, nama, base_price").order("nama", { ascending: true }),
   ]);
 
   const rows = (orders ?? []) as unknown as Order[];
   const custOpts = (customers ?? []).map((c: any) => ({
     id: c.id as string,
     label: (c.instansi || c.nama_pic) as string,
+  }));
+  const prodOpts = (products ?? []).map((p: any) => ({
+    id: p.id as string,
+    nama: p.nama as string,
+    base_price: Number(p.base_price ?? 0),
   }));
 
   return (
@@ -36,7 +60,7 @@ export default async function OrdersPage() {
             <p className="text-[13px] text-ink-2">Nomor WO, invoice &amp; piutang dibuat otomatis saat order dibuat</p>
           </div>
           <div className="flex flex-col items-end">
-            <AddOrder customers={custOpts} />
+            <AddOrder customers={custOpts} products={prodOpts} />
           </div>
         </div>
 
@@ -62,7 +86,7 @@ export default async function OrdersPage() {
                   <td className="px-[14px] py-3">{o.customers?.instansi ?? o.customers?.nama_pic ?? "-"}</td>
                   <td className="px-[14px] py-3">{o.status}</td>
                   <td className="px-[14px] py-3 text-right font-bold">{rp(o.total)}</td>
-                  <td className="px-[14px] py-3">{tgl(o.deadline)}</td>
+                  <td className="px-[14px] py-3 text-[12px]">{deadlineBadge(o.deadline, o.status)}</td>
                 </tr>
               ))}
               {rows.length === 0 && (

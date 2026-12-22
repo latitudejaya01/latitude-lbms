@@ -11,9 +11,8 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col bg-navy text-[#cdd7e6] md:flex">
       <div className="flex items-center gap-3 border-b border-white/10 px-[18px] py-4">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal to-teal-2 text-[15px] font-black text-[#06201c]">
-          L
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/latitude-logo-white.png" alt="Latitude" className="h-9 w-auto" />
         <div className="text-[14.5px] font-extrabold tracking-wide text-white">
           LATITUDE
           <span className="block text-[10.5px] font-semibold tracking-wider text-[#7f8ea6]">

@@ -15,10 +15,13 @@ export const NAV: NavItem[] = [
   { key: "orders", label: "Sales & Order", href: "/orders", section: "Penjualan", roles: ["owner", "sales", "finance", "produksi"] },
   { key: "production", label: "Produksi", href: "/production", section: "Operasional", roles: ["owner", "produksi", "gudang"] },
   { key: "inventory", label: "Inventory", href: "/inventory", section: "Operasional", roles: ["owner", "gudang", "produksi"] },
+  { key: "products", label: "Katalog Produk", href: "/products", section: "Operasional", roles: ["owner", "gudang"] },
   { key: "finance", label: "Keuangan", href: "/finance", section: "Keuangan", roles: ["owner", "finance"] },
   { key: "marketing", label: "Marketing", href: "/marketing", section: "Pertumbuhan", roles: ["owner", "marketing"] },
   { key: "social", label: "Social Media", href: "/social", section: "Pertumbuhan", roles: ["owner", "marketing"] },
   { key: "insights", label: "Analisis & AI", href: "/insights", section: "Organisasi", roles: ["owner"] },
+  { key: "users", label: "Kelola Pengguna", href: "/users", section: "Organisasi", roles: ["owner"] },
+  { key: "settings", label: "Pengaturan", href: "/settings", section: "Organisasi", roles: ["owner"] },
 ];
 
 export const ROLE_LABEL: Record<UserRole, string> = {

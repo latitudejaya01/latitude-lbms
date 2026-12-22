@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getCompany } from "@/lib/company";
 import { PrintBar } from "@/components/print-button";
 import { rp, tgl } from "@/lib/format";
 import { type Order, type OrderItem, type Payment } from "@/lib/types";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function InvoicePrint({ params }: { params: { id: string } }) {
   await requireProfile();
   const supabase = createClient();
+  const company = await getCompany();
   const { data: order } = await supabase
     .from("orders")
     .select("id, work_order_no, status, order_date, deadline, total, customers(instansi, nama_pic, whatsapp, lokasi)")
@@ -34,11 +36,13 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
       <div className="mx-auto max-w-[820px] rounded bg-white p-9 text-[13px] shadow-[0_2px_14px_rgba(16,24,40,.1)]">
         <div className="flex items-start justify-between border-b-2 border-navy pb-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-gradient-to-br from-teal to-teal-2 text-[18px] font-black text-[#06201c]">L</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/latitude-logo.png" alt={company.nama} className="h-12 w-auto" />
             <div>
-              <b className="block text-[15px]">LATITUDE PROJECT</b>
-              <span className="block text-[11.5px] text-ink-2">Konveksi &amp; Custom Apparel · Depok, Jawa Barat</span>
-              <span className="block text-[11.5px] text-ink-2">wa 0812-0000-1122 · @latitude.project</span>
+              <b className="block text-[15px]">{company.nama.toUpperCase()}</b>
+              <span className="block text-[11px] text-ink-2">{company.alamat}</span>
+              <span className="block text-[11px] text-ink-2">{company.kota}</span>
+              <span className="block text-[11px] text-ink-2">{company.kontak}{company.instagram ? " · " + company.instagram : ""}</span>
             </div>
           </div>
           <div className="text-right text-[12.5px] text-ink-2">
@@ -95,9 +99,9 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
         <div className="mt-4 flex flex-wrap justify-between gap-5">
           <div className="rounded-lg border border-[#e6eaf0] bg-[#fafbfc] p-3 text-[12.5px] text-ink-2">
             <div className="mb-1 text-[10.5px] font-bold uppercase tracking-wide text-ink-3">Pembayaran — Transfer ke</div>
-            <div className="text-[13px] font-extrabold text-ink">BANK BCA</div>
-            <div className="text-[15px] font-extrabold tracking-wide text-navy">7475208617</div>
-            <div>a.n. <b className="text-ink">IHSAN FADHILAH</b></div>
+            <div className="text-[13px] font-extrabold text-ink">BANK {company.bank_name}</div>
+            <div className="text-[15px] font-extrabold tracking-wide text-navy">{company.bank_no}</div>
+            <div>a.n. <b className="text-ink">{company.bank_atasnama}</b></div>
             <div className="mt-1.5 text-[11px] text-ink-3">Cantumkan No. Invoice pada berita transfer.</div>
           </div>
           <div className="min-w-[240px] flex-1 max-w-[300px]">

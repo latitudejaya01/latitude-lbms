@@ -106,6 +106,28 @@ export async function saveNameList(orderId: string, text: string) {
   return { ok: true, count: rows.length };
 }
 
+export async function addPayment(
+  orderId: string,
+  data: { type: string; amount: number; method: string; paid_at: string; notes?: string }
+) {
+  const supabase = createClient();
+  if (!data.amount || data.amount <= 0) return { error: "Nominal pembayaran harus lebih dari 0." };
+  const { error } = await supabase.from("payments").insert({
+    order_id: orderId,
+    type: data.type || "dp",
+    amount: data.amount,
+    method: data.method || "transfer",
+    paid_at: data.paid_at || new Date().toISOString().slice(0, 10),
+    notes: data.notes || null,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/orders");
+  revalidatePath("/dashboard");
+  revalidatePath("/finance");
+  return { ok: true };
+}
+
 export async function saveDesign(
   orderId: string,
   data: { design_url: string; design_version: string; design_note: string; spec_note: string }

@@ -25,5 +25,7 @@ export async function requireProfile(): Promise<Profile> {
       is_active: true,
     };
   }
+  // Akun dinonaktifkan Owner -> tidak boleh memakai aplikasi.
+  if ((profile as Profile).is_active === false) redirect("/nonaktif");
   return profile as Profile;
 }

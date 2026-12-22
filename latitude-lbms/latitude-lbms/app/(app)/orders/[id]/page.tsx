@@ -6,6 +6,9 @@ import { Topbar } from "@/components/topbar";
 import { OrderActions } from "@/components/order-actions";
 import { NameListEditor } from "@/components/name-list-editor";
 import { DesignUploader } from "@/components/design-uploader";
+import { PaymentForm } from "@/components/payment-form";
+import { WaButton } from "@/components/wa-button";
+import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
 import { PIPELINE, DELIVERED, type Order, type OrderItem, type Payment } from "@/lib/types";
 
@@ -38,6 +41,21 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   const nextLabel = curIdx >= 0 && curIdx < PIPELINE.length - 1 ? PIPELINE[curIdx + 1].label : null;
   const canManage = profile.role === "owner" || profile.role === "sales";
 
+  const company = await getCompany();
+  const dp = Math.round(Number(o.total ?? 0) * 0.5);
+  const waText =
+    `Halo ${o.customers?.nama_pic ?? ""} 👋\n\n` +
+    `Terima kasih sudah order di *${company.nama}*.\n\n` +
+    `No. WO: *${o.work_order_no}*\n` +
+    `Total: Rp ${Number(o.total ?? 0).toLocaleString("id-ID")}\n` +
+    (sisa > 0
+      ? `Sudah dibayar: Rp ${paid.toLocaleString("id-ID")}\n` +
+        `Sisa: Rp ${sisa.toLocaleString("id-ID")}\n` +
+        (paid === 0 ? `DP 50%: Rp ${dp.toLocaleString("id-ID")}\n` : "")
+      : `Status: *LUNAS* ✅\n`) +
+    `\nPembayaran transfer:\n${company.bank_name} ${company.bank_no}\na.n. ${company.bank_atasnama}\n\n` +
+    `Mohon konfirmasi ya. Terima kasih 🙏`;
+
   return (
     <>
       <Topbar title={o.work_order_no} subtitle="Detail order" profile={profile} />
@@ -46,7 +64,11 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           <Link href="/orders" className="text-[13px] font-semibold text-teal-2">
             ← Kembali ke daftar order
           </Link>
-          <OrderActions orderId={o.id} status={o.status} nextLabel={nextLabel} canManage={canManage} />
+          <div className="flex flex-wrap gap-2">
+            <WaButton phone={o.customers?.whatsapp ?? null} text={waText} label="💬 Kirim ke WhatsApp" variant="plain" />
+            {canManage && <PaymentForm orderId={o.id} sisa={sisa} />}
+            <OrderActions orderId={o.id} status={o.status} nextLabel={nextLabel} canManage={canManage} />
+          </div>
         </div>
 
         <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">

@@ -36,9 +36,8 @@ export default function LoginPage() {
     >
       <div className="w-full max-w-[400px] rounded-[20px] bg-white p-9 shadow-2xl">
         <div className="mb-1 flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[9px] bg-gradient-to-br from-teal to-teal-2 text-[18px] font-black text-[#06201c]">
-            L
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/latitude-logo.png" alt="Latitude" className="h-10 w-auto" />
           <b className="text-[15px] tracking-wide">LATITUDE · LBMS</b>
         </div>
         <h1 className="mt-5 text-[20px] font-extrabold">Masuk ke LBMS</h1>
@@ -83,9 +82,11 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-5 border-t border-[#eef1f6] pt-4 text-[12px] text-ink-3">
-          Akun dibuat lewat Supabase Auth, lalu peran diatur di tabel{" "}
-          <code>profiles</code>. Lihat README untuk setup.
+        <p className="mt-5 border-t border-[#eef1f6] pt-4 text-center text-[12.5px] text-ink-2">
+          Belum punya akun?{" "}
+          <a href="/register" className="font-bold text-teal-2 hover:underline">
+            Daftar di sini
+          </a>
         </p>
       </div>
     </div>

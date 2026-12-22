@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getFinance } from "@/lib/finance";
 import { Topbar } from "@/components/topbar";
-import { rpc } from "@/lib/format";
+import { rpc, tgl } from "@/lib/format";
 import type { Order } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,30 @@ export default async function DashboardPage() {
     { label: "Calon Customer (lead)", value: String(leadCount ?? 0), tone: "text-[#c7891a]" },
   ];
 
+  // Ringkasan keuangan untuk Owner
+  const fin = await getFinance();
+  const saldoKas = fin.kasMasuk - fin.kasKeluar;
+  const money: { label: string; value: string; tone: string }[] = [
+    { label: "Saldo Kas", value: rpc(saldoKas), tone: saldoKas >= 0 ? "text-[#167a42]" : "text-[#cf3b43]" },
+    { label: "Total Piutang (belum dibayar)", value: rpc(fin.piutang), tone: "text-[#cf3b43]" },
+    { label: "DP Titipan (order jalan)", value: rpc(fin.dpTitipan), tone: "text-[#2f6fd0]" },
+    { label: "Laba Bersih (estimasi)", value: rpc(fin.labaBersih), tone: fin.labaBersih >= 0 ? "text-teal-2" : "text-[#cf3b43]" },
+  ];
+
+  // Pengingat deadline: order belum terkirim, diurut dari yang paling mepet
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dayMs = 86400000;
+  const deadlineRows = rows
+    .filter((o) => !DELIVERED.includes(o.status) && o.deadline)
+    .map((o) => {
+      const d = new Date(o.deadline as string);
+      const days = Math.round((d.getTime() - today.getTime()) / dayMs);
+      return { o, days };
+    })
+    .sort((a, b) => a.days - b.days)
+    .slice(0, 6);
+
   return (
     <>
       <Topbar title="Dashboard" subtitle="Ringkasan perusahaan" profile={profile} />
@@ -49,6 +75,45 @@ export default async function DashboardPage() {
               <div className={"mt-2.5 text-[23px] font-extrabold " + k.tone}>{k.value}</div>
             </div>
           ))}
+        </div>
+
+        {/* Ringkasan Keuangan Owner */}
+        <h3 className="mb-2 mt-6 text-[14.5px] font-extrabold">Ringkasan Keuangan</h3>
+        <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {money.map((k) => (
+            <div key={k.label} className="card p-[18px]">
+              <div className="text-[12px] font-bold text-ink-2">{k.label}</div>
+              <div className={"mt-2 text-[20px] font-extrabold " + k.tone}>{k.value}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Pengingat Deadline */}
+        <div className="mb-4 card">
+          <div className="flex items-center justify-between border-b border-[#eef1f6] px-[18px] py-[15px]">
+            <h3 className="text-[14.5px] font-extrabold">⏰ Deadline Terdekat</h3>
+            <Link href="/orders" className="text-[12px] font-semibold text-teal-2">Lihat semua</Link>
+          </div>
+          <div className="divide-y divide-[#eef1f6]">
+            {deadlineRows.map(({ o, days }) => {
+              const late = days < 0;
+              const soon = days >= 0 && days <= 3;
+              const tone = late ? "bg-[#fbe7e8] text-[#a5292f]" : soon ? "bg-[#fbf1dc] text-[#8a5e13]" : "bg-[#eef1f6] text-ink-2";
+              const ket = late ? `Telat ${Math.abs(days)} hari` : days === 0 ? "Hari ini" : `${days} hari lagi`;
+              return (
+                <Link key={o.id} href={`/orders/${o.id}`} className="flex items-center justify-between px-[18px] py-3 hover:bg-teal/5">
+                  <div>
+                    <div className="text-[13px] font-bold text-teal-2">{o.work_order_no}</div>
+                    <div className="text-[11.5px] text-ink-3">{o.customers?.instansi ?? o.customers?.nama_pic ?? "-"} · {tgl(o.deadline)}</div>
+                  </div>
+                  <span className={"badge " + tone}>{ket}</span>
+                </Link>
+              );
+            })}
+            {deadlineRows.length === 0 && (
+              <div className="px-[18px] py-8 text-center text-[13px] text-ink-3">Tidak ada order dengan deadline aktif. 🎉</div>
+            )}
+          </div>
         </div>
 
         <div className="card">

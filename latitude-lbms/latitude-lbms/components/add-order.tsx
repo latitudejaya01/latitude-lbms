@@ -4,12 +4,23 @@ import { useState, useTransition } from "react";
 import { addOrder } from "@/app/(app)/orders/actions";
 
 type Opt = { id: string; label: string };
+type Prod = { id: string; nama: string; base_price: number };
 
-export function AddOrder({ customers }: { customers: Opt[] }) {
+export function AddOrder({ customers, products = [] }: { customers: Opt[]; products?: Prod[] }) {
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [produk, setProduk] = useState("");
+  const [harga, setHarga] = useState("");
   const [pending, start] = useTransition();
+
+  function pickProduct(id: string) {
+    const p = products.find((x) => x.id === id);
+    if (p) {
+      setProduk(p.nama);
+      if (p.base_price) setHarga(String(p.base_price));
+    }
+  }
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,6 +42,9 @@ export function AddOrder({ customers }: { customers: Opt[] }) {
         className="btn btn-teal"
         onClick={() => {
           setDone(null);
+          setProduk("");
+          setHarga("");
+          setErr(null);
           setOpen(true);
         }}
         disabled={customers.length === 0}
@@ -72,9 +86,22 @@ export function AddOrder({ customers }: { customers: Opt[] }) {
                     ))}
                   </select>
                 </div>
+                {products.length > 0 && (
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <label className="label">Pilih dari Katalog (opsional)</label>
+                    <select className="input" defaultValue="" onChange={(e) => pickProduct(e.target.value)}>
+                      <option value="">— pilih produk —</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.nama}{p.base_price ? ` — Rp ${p.base_price.toLocaleString("id-ID")}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="flex flex-col gap-1.5">
                   <label className="label">Produk</label>
-                  <input name="product" className="input" placeholder="PDH, Jersey…" />
+                  <input name="product" className="input" placeholder="PDH, Jersey…" value={produk} onChange={(e) => setProduk(e.target.value)} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="label">Deadline</label>
@@ -86,7 +113,7 @@ export function AddOrder({ customers }: { customers: Opt[] }) {
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="label">Harga / pcs (Rp)</label>
-                  <input name="harga" type="number" min="0" required className="input" />
+                  <input name="harga" type="number" min="0" required className="input" value={harga} onChange={(e) => setHarga(e.target.value)} />
                 </div>
               </div>
             </div>
