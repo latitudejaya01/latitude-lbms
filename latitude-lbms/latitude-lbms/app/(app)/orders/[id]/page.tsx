@@ -59,6 +59,27 @@ export default async function OrderDetailPage({ params }: { params: { id: string
 
   const paid = pays.reduce((a, p) => a + Number(p.amount ?? 0), 0);
   const sisa = Number(o.total ?? 0) - paid;
+
+  // Estimasi laba per order (HANYA Owner): HPP = biaya produksi + pengeluaran terkait order
+  const isOwner = profile.role === "owner";
+  let hpp = 0;
+  if (isOwner) {
+    const [{ data: jobsForCost }, { data: ordExpenses }] = await Promise.all([
+      supabase.from("production_jobs").select("id").eq("order_id", o.id),
+      supabase.from("expenses").select("amount").eq("order_id", o.id),
+    ]);
+    const jobIds = (jobsForCost ?? []).map((j: any) => j.id);
+    let prodCosts: any[] = [];
+    if (jobIds.length) {
+      const { data: pc } = await supabase.from("production_costs").select("amount").in("production_job_id", jobIds);
+      prodCosts = pc ?? [];
+    }
+    hpp =
+      prodCosts.reduce((a, c) => a + Number(c.amount ?? 0), 0) +
+      (ordExpenses ?? []).reduce((a, e) => a + Number(e.amount ?? 0), 0);
+  }
+  const margin = Number(o.total ?? 0) - hpp;
+  const marginPct = Number(o.total ?? 0) > 0 ? Math.round((margin / Number(o.total)) * 100) : 0;
   const curIdx = PIPELINE.findIndex((p) => p.key === o.status);
   const nextLabel = curIdx >= 0 && curIdx < PIPELINE.length - 1 ? PIPELINE[curIdx + 1].label : null;
   const canManage = profile.role === "owner" || profile.role === "sales";
@@ -109,6 +130,33 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             </div>
           </div>
         </div>
+
+        {isOwner && (
+          <div className="mb-4 card p-5">
+            <h3 className="mb-3 flex items-center gap-2 text-[14px] font-extrabold"><i className="ti ti-report-money text-teal" aria-hidden="true" /> Estimasi Laba Order <span className="text-[11px] font-semibold text-ink-3">(hanya Owner)</span></h3>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div>
+                <div className="text-[11.5px] font-bold text-ink-3">Nilai Order</div>
+                <div className="mt-1 text-[17px] font-extrabold">{rp(o.total)}</div>
+              </div>
+              <div>
+                <div className="text-[11.5px] font-bold text-ink-3">HPP / Biaya</div>
+                <div className="mt-1 text-[17px] font-extrabold text-[#cf3b43]">{rp(hpp)}</div>
+              </div>
+              <div>
+                <div className="text-[11.5px] font-bold text-ink-3">Laba (Margin)</div>
+                <div className={"mt-1 text-[17px] font-extrabold " + (margin >= 0 ? "text-[#167a42]" : "text-[#cf3b43]")}>{rp(margin)}</div>
+              </div>
+              <div>
+                <div className="text-[11.5px] font-bold text-ink-3">Margin %</div>
+                <div className={"mt-1 text-[17px] font-extrabold " + (margin >= 0 ? "text-teal-2" : "text-[#cf3b43]")}>{marginPct}%</div>
+              </div>
+            </div>
+            {hpp === 0 && (
+              <p className="mt-2 text-[11.5px] text-ink-3">Belum ada biaya tercatat. Catat biaya produksi/pengeluaran untuk order ini agar laba terhitung akurat.</p>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="card p-5">

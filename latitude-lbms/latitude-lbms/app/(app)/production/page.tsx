@@ -2,6 +2,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { CreateJobButton, JobEditor } from "@/components/production-controls";
+import { ProductionKanban, type KanbanJob } from "@/components/production-kanban";
 import { tgl } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,18 @@ export default async function ProductionPage() {
   const jobOrderIds = new Set(jobList.map((j) => j.order_id));
   const needJob = (orders ?? []).filter((o: any) => !jobOrderIds.has(o.id));
 
+  const kanbanJobs: KanbanJob[] = jobList.map((j) => ({
+    id: j.id,
+    status: j.status,
+    progress_pct: j.progress_pct ?? 0,
+    current_stage: j.current_stage ?? null,
+    kendala: j.kendala ?? null,
+    qc: j.qc ?? "belum",
+    deadline: j.deadline ?? null,
+    wo: j.orders?.work_order_no ?? "-",
+    customer: j.orders?.customers?.instansi ?? j.orders?.customers?.nama_pic ?? "-",
+  }));
+
   return (
     <>
       <Topbar title="Produksi" subtitle="Pengerjaan & quality control" profile={profile} />
@@ -64,6 +77,20 @@ export default async function ProductionPage() {
           </div>
         )}
 
+        {/* Papan Kanban */}
+        <div className="mb-5">
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="flex items-center gap-2 text-[14.5px] font-extrabold"><i className="ti ti-layout-kanban text-teal" aria-hidden="true" /> Papan Produksi</h3>
+            {canManage && <span className="text-[11.5px] text-ink-3">Seret kartu antar kolom untuk ubah status</span>}
+          </div>
+          {kanbanJobs.length > 0 ? (
+            <ProductionKanban jobs={kanbanJobs} canManage={canManage} />
+          ) : (
+            <div className="card p-6 text-center text-[13px] text-ink-3">Belum ada job produksi untuk ditampilkan di papan.</div>
+          )}
+        </div>
+
+        <h3 className="mb-2 mt-6 flex items-center gap-2 text-[14.5px] font-extrabold"><i className="ti ti-table text-teal" aria-hidden="true" /> Detail Produksi</h3>
         <div className="card overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>

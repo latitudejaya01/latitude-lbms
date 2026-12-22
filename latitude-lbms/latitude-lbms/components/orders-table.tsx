@@ -1,0 +1,107 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import Link from "next/link";
+import { rp, tgl } from "@/lib/format";
+import { PIPELINE, DELIVERED } from "@/lib/types";
+
+export type OrderRow = {
+  id: string;
+  work_order_no: string;
+  status: string;
+  total: number;
+  deadline: string | null;
+  customer: string;
+};
+
+function DeadlineBadge({ deadline, status }: { deadline: string | null; status: string }) {
+  if (!deadline) return <span className="text-ink-3">-</span>;
+  if (DELIVERED.includes(status)) return <span className="text-ink-2">{tgl(deadline)}</span>;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(deadline).getTime() - today.getTime()) / 86400000);
+  const late = days < 0;
+  const soon = days >= 0 && days <= 3;
+  if (!late && !soon) return <span className="text-ink-2">{tgl(deadline)}</span>;
+  const cls = late ? "bg-[#fbe7e8] text-[#a5292f]" : "bg-[#fbf1dc] text-[#8a5e13]";
+  const ket = late ? `telat ${Math.abs(days)}h` : days === 0 ? "hari ini" : `${days}h lagi`;
+  return (
+    <span>
+      {tgl(deadline)} <span className={"badge ml-1 " + cls}>{ket}</span>
+    </span>
+  );
+}
+
+export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; showTotal?: boolean }) {
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return rows.filter((o) => {
+      if (status && o.status !== status) return false;
+      if (!needle) return true;
+      return (
+        o.work_order_no.toLowerCase().includes(needle) ||
+        (o.customer || "").toLowerCase().includes(needle)
+      );
+    });
+  }, [rows, q, status]);
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[200px]">
+          <i className="ti ti-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-ink-3" aria-hidden="true" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari No. WO atau nama pelanggan…"
+            className="input w-full !pl-9"
+          />
+        </div>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className="input !w-auto">
+          <option value="">Semua status</option>
+          {PIPELINE.map((p) => (
+            <option key={p.key} value={p.key}>{p.label}</option>
+          ))}
+        </select>
+        <span className="text-[12px] text-ink-3">{filtered.length} order</span>
+      </div>
+
+      <div className="card overflow-x-auto">
+        <table className="w-full text-[13px]">
+          <thead>
+            <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
+              <th className="px-[14px] py-3">Work Order</th>
+              <th className="px-[14px] py-3">Pelanggan</th>
+              <th className="px-[14px] py-3">Status</th>
+              {showTotal && <th className="px-[14px] py-3 text-right">Total</th>}
+              <th className="px-[14px] py-3">Deadline</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((o) => (
+              <tr key={o.id} className="border-t border-[var(--border)] hover:bg-teal/5">
+                <td className="px-[14px] py-3 font-bold">
+                  <Link href={`/orders/${o.id}`} className="text-teal-2 hover:underline">{o.work_order_no}</Link>
+                </td>
+                <td className="px-[14px] py-3">{o.customer || "-"}</td>
+                <td className="px-[14px] py-3">{o.status}</td>
+                {showTotal && <td className="px-[14px] py-3 text-right font-bold">{rp(o.total)}</td>}
+                <td className="px-[14px] py-3 text-[12px]"><DeadlineBadge deadline={o.deadline} status={o.status} /></td>
+              </tr>
+            ))}
+            {filtered.length === 0 && (
+              <tr>
+                <td colSpan={showTotal ? 5 : 4} className="px-[14px] py-10 text-center text-ink-3">
+                  {rows.length === 0 ? "Belum ada order. Klik “Order Baru”." : "Tidak ada order yang cocok dengan pencarian."}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

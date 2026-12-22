@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function FinancePage() {
   const profile = await requireProfile();
-  if (profile.role !== "owner" && profile.role !== "finance") redirect("/dashboard");
+  if (profile.role !== "owner") redirect("/dashboard");
 
   const f = await getFinance();
   const orderOpts = f.orders.map((o) => ({ id: o.id, label: `${o.work_order_no} · ${rpc(o.total)}` }));

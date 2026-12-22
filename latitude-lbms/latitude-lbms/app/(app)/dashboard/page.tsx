@@ -13,54 +13,82 @@ const DELIVERED = ["pelunasan_pengiriman", "aftersales"];
 
 export default async function DashboardPage() {
   const profile = await requireProfile();
+  const isOwner = profile.role === "owner";
   const supabase = createClient();
 
-  const [{ data: orders }, { count: custCount }, { count: leadCount }] = await Promise.all([
-    supabase.from("orders").select("id, work_order_no, status, total, deadline, customers(instansi, nama_pic)").order("order_date", { ascending: false }),
+  const [{ data: orders }, { count: custCount }, { count: leadCount }, { data: komplain }] = await Promise.all([
+    supabase.from("orders").select("id, work_order_no, status, total, order_date, deadline, customers(instansi, nama_pic)").order("order_date", { ascending: false }),
     supabase.from("customers").select("id", { count: "exact", head: true }),
     supabase.from("customers").select("id", { count: "exact", head: true }).in("status", ["lead", "follow_up"]),
+    supabase.from("order_notes").select("id, order_id, body, created_at, orders(work_order_no, customers(instansi, nama_pic))").eq("kind", "komplain").neq("status", "selesai").order("created_at", { ascending: false }),
   ]);
 
   const rows = (orders ?? []) as unknown as Order[];
+  const komplainOpen = (komplain ?? []) as any[];
+
   const omzet = rows.reduce((a, o) => a + Number(o.total ?? 0), 0);
   const pendapatanDiakui = rows.filter((o) => DELIVERED.includes(o.status)).reduce((a, o) => a + Number(o.total ?? 0), 0);
   const aktif = rows.filter((o) => !DELIVERED.includes(o.status) && o.status !== "inquiry" && o.status !== "konsultasi").length;
   const selesai = rows.filter((o) => DELIVERED.includes(o.status)).length;
 
+  // Keuangan hanya untuk Owner
+  const fin = isOwner ? await getFinance() : null;
+  const saldoKas = fin ? fin.kasMasuk - fin.kasKeluar : 0;
+  const money = fin
+    ? [
+        { label: "Saldo Kas", value: rpc(saldoKas), tone: saldoKas >= 0 ? "text-[#167a42]" : "text-[#cf3b43]" },
+        { label: "Total Piutang (belum dibayar)", value: rpc(fin.piutang), tone: "text-[#cf3b43]" },
+        { label: "DP Titipan (order jalan)", value: rpc(fin.dpTitipan), tone: "text-[#2f6fd0]" },
+        { label: "Laba Bersih (estimasi)", value: rpc(fin.labaBersih), tone: fin.labaBersih >= 0 ? "text-teal-2" : "text-[#cf3b43]" },
+      ]
+    : [];
+
   const kpis: { label: string; value: string; tone: string }[] = [
-    { label: "Total Penjualan (Omzet)", value: rpc(omzet), tone: "text-teal-2" },
-    { label: "Pendapatan Diakui", value: rpc(pendapatanDiakui), tone: "text-[#2f6fd0]" },
+    ...(isOwner ? [{ label: "Total Penjualan (Omzet)", value: rpc(omzet), tone: "text-teal-2" }] : []),
+    ...(isOwner ? [{ label: "Pendapatan Diakui", value: rpc(pendapatanDiakui), tone: "text-[#2f6fd0]" }] : []),
     { label: "Order Berjalan", value: String(aktif), tone: "text-ink" },
     { label: "Order Selesai", value: String(selesai), tone: "text-teal-2" },
     { label: "Total Customer", value: String(custCount ?? 0), tone: "text-ink" },
     { label: "Calon Customer (lead)", value: String(leadCount ?? 0), tone: "text-[#c7891a]" },
   ];
 
-  // Ringkasan keuangan untuk Owner
-  const fin = await getFinance();
-  const saldoKas = fin.kasMasuk - fin.kasKeluar;
-  const money: { label: string; value: string; tone: string }[] = [
-    { label: "Saldo Kas", value: rpc(saldoKas), tone: saldoKas >= 0 ? "text-[#167a42]" : "text-[#cf3b43]" },
-    { label: "Total Piutang (belum dibayar)", value: rpc(fin.piutang), tone: "text-[#cf3b43]" },
-    { label: "DP Titipan (order jalan)", value: rpc(fin.dpTitipan), tone: "text-[#2f6fd0]" },
-    { label: "Laba Bersih (estimasi)", value: rpc(fin.labaBersih), tone: fin.labaBersih >= 0 ? "text-teal-2" : "text-[#cf3b43]" },
-  ];
-
-  // Pengingat deadline: order belum terkirim, diurut dari yang paling mepet
+  // ===== PERLU PERHATIAN =====
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const dayMs = 86400000;
+  const daysTo = (d: string) => Math.round((new Date(d).getTime() - today.getTime()) / dayMs);
+
+  const lateOrders = rows
+    .filter((o) => !DELIVERED.includes(o.status) && o.deadline && daysTo(o.deadline as string) < 0)
+    .sort((a, b) => daysTo(a.deadline as string) - daysTo(b.deadline as string));
+  const soonOrders = rows
+    .filter((o) => !DELIVERED.includes(o.status) && o.deadline && daysTo(o.deadline as string) >= 0 && daysTo(o.deadline as string) <= 2);
+
+  const paidByOrder = new Map<string, number>();
+  if (fin) for (const p of fin.payments) paidByOrder.set(p.order_id, (paidByOrder.get(p.order_id) ?? 0) + Number(p.amount ?? 0));
+  const piutangOverdue = fin
+    ? rows.filter((o) => {
+        const sisa = Number(o.total ?? 0) - (paidByOrder.get(o.id) ?? 0);
+        return sisa > 0 && o.deadline && daysTo(o.deadline as string) < 0 && !DELIVERED.includes(o.status);
+      })
+    : [];
+
+  const tiles = [
+    { label: "Order Telat", n: lateOrders.length, cls: "bg-[#fbe7e8] text-[#a5292f]", icon: "ti-alarm" },
+    { label: "Deadline ≤ 2 hari", n: soonOrders.length, cls: "bg-[#fbf1dc] text-[#8a5e13]", icon: "ti-clock-exclamation" },
+    { label: "Komplain Terbuka", n: komplainOpen.length, cls: "bg-[#f3e8fc] text-[#7b3fa0]", icon: "ti-alert-triangle" },
+    ...(isOwner ? [{ label: "Piutang Jatuh Tempo", n: piutangOverdue.length, cls: "bg-[#e7f0fc] text-[#235aa8]", icon: "ti-cash" }] : []),
+  ];
+  const totalPerhatian = lateOrders.length + soonOrders.length + komplainOpen.length + (isOwner ? piutangOverdue.length : 0);
+
+  // Deadline terdekat (umum)
   const deadlineRows = rows
     .filter((o) => !DELIVERED.includes(o.status) && o.deadline)
-    .map((o) => {
-      const d = new Date(o.deadline as string);
-      const days = Math.round((d.getTime() - today.getTime()) / dayMs);
-      return { o, days };
-    })
+    .map((o) => ({ o, days: daysTo(o.deadline as string) }))
     .sort((a, b) => a.days - b.days)
     .slice(0, 6);
 
-  // Tren penjualan 6 bulan terakhir
+  // Tren penjualan 6 bulan (hanya Owner — angka rupiah)
   const MON = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   const monthly: { key: string; label: string; value: number }[] = [];
   const nowD = new Date();
@@ -74,7 +102,6 @@ export default async function DashboardPage() {
     if (m) m.value += Number(o.total ?? 0);
   }
 
-  // Komposisi status order
   const statusItems = PIPELINE
     .map((p) => ({ label: p.label, value: rows.filter((o) => o.status === p.key).length }))
     .filter((s) => s.value > 0);
@@ -84,8 +111,46 @@ export default async function DashboardPage() {
       <Topbar title="Dashboard" subtitle="Ringkasan perusahaan" profile={profile} />
       <div className="w-full max-w-[1360px] p-6">
         <div className="mb-5">
-          <h2 className="text-[20px] font-extrabold">Dashboard Owner</h2>
+          <h2 className="text-[20px] font-extrabold">Dashboard {isOwner ? "Owner" : ""}</h2>
           <p className="text-[13px] text-ink-2">Kondisi Latitude Project — data real-time dari database</p>
+        </div>
+
+        {/* ===== PERLU PERHATIAN ===== */}
+        <div className="mb-5 card p-5">
+          <h3 className="mb-3 flex items-center gap-2 text-[14.5px] font-extrabold">
+            <i className="ti ti-bell-ringing text-teal" aria-hidden="true" /> Perlu Perhatian
+            {totalPerhatian > 0 && <span className="badge bg-[#fbe7e8] text-[#a5292f]">{totalPerhatian}</span>}
+          </h3>
+          <div className={"grid grid-cols-2 gap-3 " + (isOwner ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+            {tiles.map((t) => (
+              <div key={t.label} className="rounded-xl border border-[var(--border)] p-3">
+                <div className={"mb-1.5 inline-flex h-7 w-7 items-center justify-center rounded-lg " + t.cls}>
+                  <i className={"ti " + t.icon + " text-[15px]"} aria-hidden="true" />
+                </div>
+                <div className="text-[22px] font-extrabold leading-none">{t.n}</div>
+                <div className="mt-1 text-[11.5px] font-semibold text-ink-3">{t.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {totalPerhatian > 0 ? (
+            <div className="mt-3 divide-y divide-[var(--border)]">
+              {lateOrders.slice(0, 4).map((o) => (
+                <Link key={"l" + o.id} href={`/orders/${o.id}`} className="flex items-center justify-between py-2 hover:bg-teal/5">
+                  <span className="text-[12.5px]"><b className="text-teal-2">{o.work_order_no}</b> · {o.customers?.instansi ?? o.customers?.nama_pic ?? "-"}</span>
+                  <span className="badge bg-[#fbe7e8] text-[#a5292f]">Telat {Math.abs(daysTo(o.deadline as string))} hari</span>
+                </Link>
+              ))}
+              {komplainOpen.slice(0, 4).map((k) => (
+                <Link key={"k" + k.id} href={`/orders/${k.order_id}`} className="flex items-center justify-between py-2 hover:bg-teal/5">
+                  <span className="truncate text-[12.5px]"><b className="text-teal-2">{k.orders?.work_order_no ?? "Order"}</b> · {k.body}</span>
+                  <span className="badge ml-2 flex-none bg-[#f3e8fc] text-[#7b3fa0]">Komplain</span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-[12.5px] text-ink-3">Semua aman — tidak ada yang mendesak saat ini. 🎉</p>
+          )}
         </div>
 
         <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
@@ -97,29 +162,35 @@ export default async function DashboardPage() {
           ))}
         </div>
 
-        {/* Ringkasan Keuangan Owner */}
-        <h3 className="mb-2 mt-6 flex items-center gap-2 text-[14.5px] font-extrabold"><i className="ti ti-wallet text-teal" aria-hidden="true" /> Ringkasan Keuangan</h3>
-        <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {money.map((k) => (
-            <div key={k.label} className="card p-[18px]">
-              <div className="text-[12px] font-bold text-ink-2">{k.label}</div>
-              <div className={"mt-2 text-[20px] font-extrabold " + k.tone}>{k.value}</div>
+        {/* Ringkasan Keuangan — HANYA OWNER */}
+        {isOwner && fin && (
+          <>
+            <h3 className="mb-2 mt-6 flex items-center gap-2 text-[14.5px] font-extrabold"><i className="ti ti-wallet text-teal" aria-hidden="true" /> Ringkasan Keuangan</h3>
+            <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {money.map((k) => (
+                <div key={k.label} className="card p-[18px]">
+                  <div className="text-[12px] font-bold text-ink-2">{k.label}</div>
+                  <div className={"mt-2 text-[20px] font-extrabold " + k.tone}>{k.value}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </>
+        )}
 
-        {/* Analitik — grafik */}
+        {/* Analitik */}
         <h3 className="mb-2 mt-6 flex items-center gap-2 text-[14.5px] font-extrabold">
           <i className="ti ti-chart-area-line text-teal" aria-hidden="true" /> Analitik
         </h3>
         <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="card p-5">
-            <div className="mb-1 flex items-center justify-between">
-              <h4 className="text-[13.5px] font-extrabold">Tren Penjualan — 6 bulan</h4>
-              <span className="text-[11.5px] text-ink-3">Total order per bulan</span>
+          {isOwner && (
+            <div className="card p-5">
+              <div className="mb-1 flex items-center justify-between">
+                <h4 className="text-[13.5px] font-extrabold">Tren Penjualan — 6 bulan</h4>
+                <span className="text-[11.5px] text-ink-3">Total order per bulan</span>
+              </div>
+              <AreaChart points={monthly} />
             </div>
-            <AreaChart points={monthly} />
-          </div>
+          )}
           <div className="card p-5">
             <h4 className="mb-3 text-[13.5px] font-extrabold">Status Order</h4>
             {statusItems.length > 0 ? (
@@ -127,14 +198,16 @@ export default async function DashboardPage() {
             ) : (
               <p className="text-[12.5px] text-ink-3">Belum ada order untuk ditampilkan.</p>
             )}
-            <div className="mt-4 border-t border-[var(--border)] pt-4">
-              <h4 className="mb-3 text-[13.5px] font-extrabold">Arus Kas</h4>
-              <CashflowBars masuk={fin.kasMasuk} keluar={fin.kasKeluar} />
-            </div>
+            {isOwner && fin && (
+              <div className="mt-4 border-t border-[var(--border)] pt-4">
+                <h4 className="mb-3 text-[13.5px] font-extrabold">Arus Kas</h4>
+                <CashflowBars masuk={fin.kasMasuk} keluar={fin.kasKeluar} />
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Pengingat Deadline */}
+        {/* Deadline Terdekat */}
         <div className="mb-4 card">
           <div className="flex items-center justify-between border-b border-[var(--border)] px-[18px] py-[15px]">
             <h3 className="flex items-center gap-2 text-[14.5px] font-extrabold"><i className="ti ti-clock-hour-4 text-teal" aria-hidden="true" /> Deadline Terdekat</h3>
@@ -173,7 +246,7 @@ export default async function DashboardPage() {
                   <th className="px-[14px] py-3">Work Order</th>
                   <th className="px-[14px] py-3">Pelanggan</th>
                   <th className="px-[14px] py-3">Status</th>
-                  <th className="px-[14px] py-3 text-right">Total</th>
+                  {isOwner && <th className="px-[14px] py-3 text-right">Total</th>}
                 </tr>
               </thead>
               <tbody>
@@ -182,12 +255,12 @@ export default async function DashboardPage() {
                     <td className="px-[14px] py-3 font-bold">{o.work_order_no}</td>
                     <td className="px-[14px] py-3">{o.customers?.instansi ?? o.customers?.nama_pic ?? "-"}</td>
                     <td className="px-[14px] py-3">{o.status}</td>
-                    <td className="px-[14px] py-3 text-right font-bold">{rpc(o.total)}</td>
+                    {isOwner && <td className="px-[14px] py-3 text-right font-bold">{rpc(o.total)}</td>}
                   </tr>
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-[14px] py-10 text-center text-ink-3">
+                    <td colSpan={isOwner ? 4 : 3} className="px-[14px] py-10 text-center text-ink-3">
                       Belum ada order. Tambahkan di menu Sales &amp; Order.
                     </td>
                   </tr>
