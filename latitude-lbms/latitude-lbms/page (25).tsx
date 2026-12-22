@@ -34,7 +34,7 @@ export default function LoginPage() {
           "radial-gradient(1200px 700px at 80% -10%, #1b2d4d 0%, #0e1726 45%, #0b111c 100%)",
       }}
     >
-      <div className="w-full max-w-[400px] rounded-[20px] bg-white p-9 shadow-2xl">
+      <div className="w-full max-w-[400px] rounded-[20px] bg-[var(--elev)] p-9 shadow-2xl">
         <div className="mb-1 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/latitude-logo.png" alt="Latitude" className="h-10 w-auto" />
@@ -82,7 +82,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-5 border-t border-[#eef1f6] pt-4 text-center text-[12.5px] text-ink-2">
+        <p className="mt-5 border-t border-[var(--border)] pt-4 text-center text-[12.5px] text-ink-2">
           Belum punya akun?{" "}
           <a href="/register" className="font-bold text-teal-2 hover:underline">
             Daftar di sini

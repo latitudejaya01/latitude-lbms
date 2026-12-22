@@ -57,7 +57,7 @@ export default async function SocialPage() {
             </thead>
             <tbody>
               {rows.map((p) => (
-                <tr key={p.id} className="border-t border-[#eef1f6] align-top">
+                <tr key={p.id} className="border-t border-[var(--border)] align-top">
                   <td className="px-[14px] py-3">{tgl(p.scheduled_at)}</td>
                   <td className="px-[14px] py-3"><span className={"badge capitalize " + (PLAT_C[p.platform] ?? "bg-[#eef1f6]")}>{p.platform}</span></td>
                   <td className="px-[14px] py-3"><b>{p.title}</b>{p.caption && <div className="text-[11.5px] text-ink-3">{p.caption}</div>}</td>

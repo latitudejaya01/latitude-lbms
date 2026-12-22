@@ -43,7 +43,7 @@ export default async function ProductsPage() {
             </thead>
             <tbody>
               {rows.map((p) => (
-                <tr key={p.id} className="border-t border-[#eef1f6]">
+                <tr key={p.id} className="border-t border-[var(--border)]">
                   <td className="px-[14px] py-3 font-bold">{p.nama}</td>
                   <td className="px-[14px] py-3">{p.kategori ?? "-"}</td>
                   <td className="px-[14px] py-3 text-ink-3">{p.sku ?? "-"}</td>

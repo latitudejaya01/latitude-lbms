@@ -116,7 +116,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               </thead>
               <tbody>
                 {its.map((it) => (
-                  <tr key={it.id} className="border-t border-[#eef1f6]">
+                  <tr key={it.id} className="border-t border-[var(--border)]">
                     <td className="py-2">{it.product_name}</td>
                     <td className="py-2 text-right">{it.qty}</td>
                     <td className="py-2 text-right">{rp(it.unit_price)}</td>
@@ -134,7 +134,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               <table className="w-full text-[12.5px]">
                 <tbody>
                   {pays.map((p) => (
-                    <tr key={p.id} className="border-t border-[#eef1f6]">
+                    <tr key={p.id} className="border-t border-[var(--border)]">
                       <td className="py-2 capitalize">{p.type}</td>
                       <td className="py-2 text-ink-3">{tgl(p.paid_at)}</td>
                       <td className="py-2 text-right font-bold text-[#167a42]">{rp(p.amount)}</td>
@@ -162,12 +162,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                           ? "bg-teal text-[#06201c]"
                           : current
                           ? "bg-navy text-white ring-4 ring-teal/15"
-                          : "border-2 border-[#e6eaf0] bg-white text-ink-3")
+                          : "border-2 border-[var(--border)] bg-[var(--elev)] text-ink-3")
                       }
                     >
                       {done ? "✓" : i + 1}
                     </span>
-                    <span className={"text-[13px] " + (current ? "font-extrabold text-navy" : done ? "text-ink-2" : "text-ink-3")}>
+                    <span className={"text-[13px] " + (current ? "font-extrabold text-ink" : done ? "text-ink-2" : "text-ink-3")}>
                       {p.label}
                       {DELIVERED.includes(p.key) && " (barang terkirim)"}
                     </span>

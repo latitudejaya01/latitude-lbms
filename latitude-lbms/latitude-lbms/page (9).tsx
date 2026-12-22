@@ -53,9 +53,9 @@ export default async function FinancePage() {
               <tbody>
                 <tr><td className="py-1.5">Pendapatan Diakui</td><td className="py-1.5 text-right font-bold">{rp(f.pendapatanDiakui)}</td></tr>
                 <tr><td className="py-1.5 text-ink-2">(−) HPP (kas, kategori HPP)</td><td className="py-1.5 text-right text-[#cf3b43]">({rp(f.hppKas)})</td></tr>
-                <tr className="border-t-2 border-[#e6eaf0]"><td className="py-1.5 font-bold">Laba Kotor (indikatif)</td><td className="py-1.5 text-right font-bold text-[#167a42]">{rp(f.pendapatanDiakui - f.hppKas)}</td></tr>
+                <tr className="border-t-2 border-[var(--border)]"><td className="py-1.5 font-bold">Laba Kotor (indikatif)</td><td className="py-1.5 text-right font-bold text-[#167a42]">{rp(f.pendapatanDiakui - f.hppKas)}</td></tr>
                 <tr><td className="py-1.5 text-ink-2">(−) Beban Operasional</td><td className="py-1.5 text-right text-[#cf3b43]">({rp(f.opex)})</td></tr>
-                <tr className="border-t-2 border-[#e6eaf0]"><td className="py-1.5 font-bold">Laba Bersih (indikatif)</td><td className="py-1.5 text-right text-[15px] font-extrabold text-[#167a42]">{rp(f.pendapatanDiakui - f.hppKas - f.opex)}</td></tr>
+                <tr className="border-t-2 border-[var(--border)]"><td className="py-1.5 font-bold">Laba Bersih (indikatif)</td><td className="py-1.5 text-right text-[15px] font-extrabold text-[#167a42]">{rp(f.pendapatanDiakui - f.hppKas - f.opex)}</td></tr>
               </tbody>
             </table>
             <p className="mt-2 text-[11.5px] text-ink-3">Catatan: HPP memakai pengeluaran kategori HPP (bahan, vendor, sablon, packaging).</p>
@@ -67,24 +67,24 @@ export default async function FinancePage() {
               <tbody>
                 <tr><td className="py-1.5">Kas Masuk (pembayaran)</td><td className="py-1.5 text-right font-bold text-[#167a42]">+ {rp(f.kasMasuk)}</td></tr>
                 <tr><td className="py-1.5">Kas Keluar (pengeluaran)</td><td className="py-1.5 text-right font-bold text-[#cf3b43]">− {rp(f.kasKeluar)}</td></tr>
-                <tr className="border-t-2 border-[#e6eaf0]"><td className="py-1.5 font-bold">Arus Kas Bersih</td><td className="py-1.5 text-right text-[15px] font-extrabold">{rp(f.kasMasuk - f.kasKeluar)}</td></tr>
+                <tr className="border-t-2 border-[var(--border)]"><td className="py-1.5 font-bold">Arus Kas Bersih</td><td className="py-1.5 text-right text-[15px] font-extrabold">{rp(f.kasMasuk - f.kasKeluar)}</td></tr>
               </tbody>
             </table>
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <div className="rounded-[12px] bg-[#fafbfc] p-3"><div className="text-[12px] text-ink-2">Omzet (nilai order)</div><div className="text-[16px] font-extrabold">{rpc(f.omzet)}</div></div>
-              <div className="rounded-[12px] bg-[#fafbfc] p-3"><div className="text-[12px] text-ink-2">Total Utang</div><div className="text-[16px] font-extrabold">{rpc(f.utang)}</div></div>
+              <div className="rounded-[12px] bg-[var(--subtle)] p-3"><div className="text-[12px] text-ink-2">Omzet (nilai order)</div><div className="text-[16px] font-extrabold">{rpc(f.omzet)}</div></div>
+              <div className="rounded-[12px] bg-[var(--subtle)] p-3"><div className="text-[12px] text-ink-2">Total Utang</div><div className="text-[16px] font-extrabold">{rpc(f.utang)}</div></div>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="card">
-            <div className="border-b border-[#eef1f6] px-[18px] py-[15px]"><h3 className="text-[14.5px] font-extrabold">Pembayaran Terbaru</h3></div>
+            <div className="border-b border-[var(--border)] px-[18px] py-[15px]"><h3 className="text-[14.5px] font-extrabold">Pembayaran Terbaru</h3></div>
             <div className="overflow-x-auto">
               <table className="w-full text-[13px]">
                 <tbody>
                   {f.payments.slice(0, 8).map((p) => (
-                    <tr key={p.id} className="border-t border-[#eef1f6]">
+                    <tr key={p.id} className="border-t border-[var(--border)]">
                       <td className="px-[14px] py-2.5 font-bold">{p.orders?.work_order_no ?? "-"}</td>
                       <td className="px-[14px] py-2.5 capitalize text-ink-2">{p.type}</td>
                       <td className="px-[14px] py-2.5 text-ink-3">{tgl(p.paid_at)}</td>
@@ -98,12 +98,12 @@ export default async function FinancePage() {
           </div>
 
           <div className="card">
-            <div className="border-b border-[#eef1f6] px-[18px] py-[15px]"><h3 className="text-[14.5px] font-extrabold">Pengeluaran Terbaru</h3></div>
+            <div className="border-b border-[var(--border)] px-[18px] py-[15px]"><h3 className="text-[14.5px] font-extrabold">Pengeluaran Terbaru</h3></div>
             <div className="overflow-x-auto">
               <table className="w-full text-[13px]">
                 <tbody>
                   {f.expenses.slice(0, 8).map((e) => (
-                    <tr key={e.id} className="border-t border-[#eef1f6]">
+                    <tr key={e.id} className="border-t border-[var(--border)]">
                       <td className="px-[14px] py-2.5">{e.kategori}</td>
                       <td className="px-[14px] py-2.5 text-ink-3">{tgl(e.expense_date)}</td>
                       <td className="px-[14px] py-2.5 text-right font-bold text-[#cf3b43]">{rp(e.amount)}</td>

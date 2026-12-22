@@ -55,7 +55,7 @@ export default async function MarketingPage() {
             <table className="w-full text-[13px]">
               <tbody>
                 {cs.map((c) => (
-                  <tr key={c.id} className="border-t border-[#eef1f6] first:border-0">
+                  <tr key={c.id} className="border-t border-[var(--border)] first:border-0">
                     <td className="py-2.5"><b>{c.nama}</b><div className="text-[11.5px] text-ink-3">{c.channel}</div></td>
                     <td className="py-2.5 text-right">{rpc(c.budget)}</td>
                     <td className="py-2.5 text-right"><span className="badge bg-[#e7f0fc] text-[#235aa8]">{c.status}</span></td>
@@ -68,7 +68,7 @@ export default async function MarketingPage() {
         </div>
 
         <div className="card overflow-x-auto">
-          <div className="border-b border-[#eef1f6] px-[18px] py-[15px]"><h3 className="text-[14.5px] font-extrabold">Database Prospek</h3></div>
+          <div className="border-b border-[var(--border)] px-[18px] py-[15px]"><h3 className="text-[14.5px] font-extrabold">Database Prospek</h3></div>
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
@@ -81,7 +81,7 @@ export default async function MarketingPage() {
             </thead>
             <tbody>
               {ps.map((p) => (
-                <tr key={p.id} className="border-t border-[#eef1f6]">
+                <tr key={p.id} className="border-t border-[var(--border)]">
                   <td className="px-[14px] py-3 font-bold">{p.nama}</td>
                   <td className="px-[14px] py-3 capitalize text-ink-2">{p.tipe}</td>
                   <td className="px-[14px] py-3">{p.kontak}</td>

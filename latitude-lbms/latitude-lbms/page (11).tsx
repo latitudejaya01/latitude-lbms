@@ -39,7 +39,7 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
         <EditCustomer customer={c} />
 
         <div className="mt-6 card">
-          <div className="flex items-center justify-between border-b border-[#eef1f6] px-[18px] py-[15px]">
+          <div className="flex items-center justify-between border-b border-[var(--border)] px-[18px] py-[15px]">
             <h3 className="text-[14.5px] font-extrabold">Riwayat Order</h3>
             <div className="text-[12px] text-ink-2">
               {orders.length} order · total belanja <b className="text-ink">{rp(totalBelanja)}</b>
@@ -57,7 +57,7 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
               </thead>
               <tbody>
                 {orders.map((o) => (
-                  <tr key={o.id} className="border-t border-[#eef1f6] hover:bg-teal/5">
+                  <tr key={o.id} className="border-t border-[var(--border)] hover:bg-teal/5">
                     <td className="px-[14px] py-3 font-bold">
                       <Link href={`/orders/${o.id}`} className="text-teal-2 hover:underline">{o.work_order_no}</Link>
                     </td>

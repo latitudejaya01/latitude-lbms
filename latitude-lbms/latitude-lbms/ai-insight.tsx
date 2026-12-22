@@ -38,7 +38,7 @@ export function AiInsight() {
         </p>
       )}
       {text && (
-        <div className="whitespace-pre-wrap rounded-[12px] bg-[#fafbfc] p-4 text-[13px] leading-relaxed">
+        <div className="whitespace-pre-wrap rounded-[12px] bg-[var(--subtle)] p-4 text-[13px] leading-relaxed">
           {text}
           {source && (
             <div className="mt-3 text-[11px] text-ink-3">

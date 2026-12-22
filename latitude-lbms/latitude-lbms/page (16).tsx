@@ -64,7 +64,7 @@ export default async function InventoryPage() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-[#eef1f6]">
+                <tr key={r.id} className="border-t border-[var(--border)]">
                   <td className="px-[14px] py-3 font-bold">{r.material_code}</td>
                   <td className="px-[14px] py-3">{r.nama}</td>
                   <td className="px-[14px] py-3 capitalize text-ink-2">{r.kategori}</td>

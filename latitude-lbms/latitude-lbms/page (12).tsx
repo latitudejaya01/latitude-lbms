@@ -52,7 +52,7 @@ export default async function CustomersPage() {
               {rows.map((c) => {
                 const s = STATUS_LABEL[c.status] ?? { t: c.status, c: "bg-[#eef1f6] text-ink-2" };
                 return (
-                  <tr key={c.id} className="border-t border-[#eef1f6] hover:bg-teal/5">
+                  <tr key={c.id} className="border-t border-[var(--border)] hover:bg-teal/5">
                     <td className="px-[14px] py-3 font-bold">
                       <Link href={`/customers/${c.id}`} className="text-teal-2 hover:underline">
                         {c.customer_code}

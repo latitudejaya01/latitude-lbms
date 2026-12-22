@@ -11,10 +11,11 @@ const config: Config = {
         navy: { DEFAULT: "#0e1726", 2: "#13213a", 3: "#1b2d4d" },
         charcoal: "#0b111c",
         teal: { DEFAULT: "#2bb6a3", 2: "#1f9e8d" },
-        ink: { DEFAULT: "#1b2434", 2: "#5a6679", 3: "#8a94a6" },
+        ink: { DEFAULT: "var(--text-1)", 2: "var(--text-2)", 3: "var(--text-3)" },
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-sans)", "sans-serif"],
       },
     },
   },

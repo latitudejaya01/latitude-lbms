@@ -94,7 +94,7 @@ export function DesignUploader({
         {/* Gambar */}
         <div>
           <label className="mb-1 block text-[12px] font-bold text-ink-2">Gambar desain / mockup final</label>
-          <div className="flex min-h-[180px] items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#c7ced9] bg-[#fafbfc]">
+          <div className="flex min-h-[180px] items-center justify-center overflow-hidden rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--subtle)]">
             {url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={url} alt="Desain" className="max-h-[320px] w-full object-contain" />
@@ -126,7 +126,7 @@ export function DesignUploader({
               onChange={(e) => setVersion(e.target.value)}
               disabled={!canManage}
               placeholder="contoh: Final v2"
-              className="w-full rounded-lg border border-[#e6eaf0] px-3 py-2 text-[13px]"
+              className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-[13px]"
             />
           </div>
           <div>
@@ -137,7 +137,7 @@ export function DesignUploader({
               disabled={!canManage}
               rows={2}
               placeholder="contoh: Logo dada kiri 8x8cm, bordir; nama punggung sablon putih"
-              className="w-full rounded-lg border border-[#e6eaf0] px-3 py-2 text-[13px]"
+              className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-[13px]"
             />
           </div>
           <div>
@@ -148,7 +148,7 @@ export function DesignUploader({
               disabled={!canManage}
               rows={3}
               placeholder="contoh: Cotton Combed 24s, warna navy, regular lengan pendek, kerah rib, packing per nama"
-              className="w-full rounded-lg border border-[#e6eaf0] px-3 py-2 text-[13px]"
+              className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-[13px]"
             />
           </div>
         </div>

@@ -43,7 +43,7 @@ export function NameListEditor({ orderId, rows, canManage }: { orderId: string; 
       {total > 0 && (
         <div className="mb-3 flex flex-wrap gap-2 text-[12px]">
           {rekap.map((r) => (
-            <span key={r.s} className="rounded-md bg-[#f4f6f9] px-2.5 py-1 font-bold">
+            <span key={r.s} className="rounded-md bg-[var(--field)] px-2.5 py-1 font-bold">
               {r.s}: {r.n}
             </span>
           ))}
@@ -72,11 +72,11 @@ export function NameListEditor({ orderId, rows, canManage }: { orderId: string; 
       )}
 
       {total > 0 ? (
-        <div className="max-h-[220px] overflow-auto rounded-lg border border-[#eef1f6]">
+        <div className="max-h-[220px] overflow-auto rounded-lg border border-[var(--border)]">
           <table className="w-full text-[12px]">
             <tbody>
               {rows.map((r, i) => (
-                <tr key={i} className="border-b border-[#f4f6f9] last:border-0">
+                <tr key={i} className="border-b border-[var(--border)] last:border-0">
                   <td className="w-8 px-2 py-1.5 text-ink-3">{r.no ?? i + 1}</td>
                   <td className="px-2 py-1.5 font-semibold">{r.nama}</td>
                   <td className="w-12 px-2 py-1.5 text-right font-bold">{r.size}</td>
