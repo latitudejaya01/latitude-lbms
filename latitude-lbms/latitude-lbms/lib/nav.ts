@@ -19,6 +19,7 @@ export const NAV: NavItem[] = [
   { key: "products", label: "Katalog Produk", href: "/products", section: "Operasional", icon: "ti-tag", roles: ["owner", "gudang"] },
   { key: "finance", label: "Keuangan", href: "/finance", section: "Keuangan", icon: "ti-wallet", roles: ["owner"] },
   { key: "reports", label: "Laporan", href: "/reports", section: "Keuangan", icon: "ti-file-spreadsheet", roles: ["owner"] },
+  { key: "sales-perf", label: "Kinerja Sales", href: "/sales-performance", section: "Keuangan", icon: "ti-trophy", roles: ["owner"] },
   { key: "marketing", label: "Marketing", href: "/marketing", section: "Pertumbuhan", icon: "ti-speakerphone", roles: ["owner", "marketing"] },
   { key: "social", label: "Social Media", href: "/social", section: "Pertumbuhan", icon: "ti-brand-instagram", roles: ["owner", "marketing"] },
   { key: "insights", label: "Analisis & AI", href: "/insights", section: "Organisasi", icon: "ti-chart-bar", roles: ["owner"] },

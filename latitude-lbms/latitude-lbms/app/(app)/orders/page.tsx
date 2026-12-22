@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { AddOrder } from "@/components/add-order";
 import { OrdersTable, type OrderRow } from "@/components/orders-table";
-import type { Order } from "@/lib/types";
+import { ExportListButton } from "@/components/export-list-button";
+import { type Order } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,29 @@ export default async function OrdersPage() {
             <h2 className="text-[20px] font-extrabold">Sales & Order Management</h2>
             <p className="text-[13px] text-ink-2">Nomor WO, invoice &amp; piutang dibuat otomatis saat order dibuat</p>
           </div>
-          <div className="flex flex-col items-end">
+          <div className="flex items-center gap-2">
+            <ExportListButton
+              rows={orderRows.map((o) => ({
+                wo: o.work_order_no,
+                pelanggan: o.customer,
+                status: o.status,
+                bayar: o.paid >= o.total && o.total > 0 ? "Lunas" : o.paid > 0 ? "DP" : "Belum Bayar",
+                total: o.total,
+                dibayar: o.paid,
+                deadline: o.deadline ?? "",
+              }))}
+              columns={[
+                { key: "wo", label: "Work Order" },
+                { key: "pelanggan", label: "Pelanggan" },
+                { key: "status", label: "Status" },
+                { key: "bayar", label: "Status Bayar" },
+                { key: "total", label: "Total" },
+                { key: "dibayar", label: "Dibayar" },
+                { key: "deadline", label: "Deadline" },
+              ]}
+              filename="daftar-order-{date}.xlsx"
+              title="Daftar Order — Latitude Project"
+            />
             <AddOrder customers={custOpts} products={prodOpts} />
           </div>
         </div>

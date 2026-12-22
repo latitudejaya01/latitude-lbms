@@ -3,6 +3,7 @@ import { ROLE_LABEL } from "@/lib/nav";
 import type { Profile } from "@/lib/types";
 import { SignOutButton } from "./signout-button";
 import { ThemeToggle } from "./theme-toggle";
+import { GlobalSearch } from "./global-search";
 
 export function Topbar({ title, subtitle, profile }: { title: string; subtitle?: string; profile: Profile }) {
   return (
@@ -12,6 +13,7 @@ export function Topbar({ title, subtitle, profile }: { title: string; subtitle?:
         {subtitle && <div className="text-[11.5px] font-semibold text-ink-3">{subtitle}</div>}
       </div>
       <div className="ml-auto flex items-center gap-3">
+        <GlobalSearch />
         <ThemeToggle />
         <div className="flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--elev)] px-2.5 py-1.5">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal text-[12px] font-extrabold text-[#06201c]">

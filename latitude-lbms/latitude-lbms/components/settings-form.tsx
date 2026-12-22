@@ -53,6 +53,15 @@ export function SettingsForm({ company }: { company: Company }) {
       </div>
 
       <div className="card p-5">
+        <h3 className="mb-3 text-[14px] font-extrabold">Target & Komisi</h3>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <Field name="target_bulanan" label="Target Omzet Bulanan (Rp)" defaultValue={company.target_bulanan ? String(company.target_bulanan) : ""} placeholder="contoh: 20000000" />
+          <Field name="komisi_persen" label="Komisi Sales (%)" defaultValue={company.komisi_persen ? String(company.komisi_persen) : ""} placeholder="contoh: 2.5" />
+        </div>
+        <p className="mt-2 text-[11.5px] text-ink-3">Target muncul di Dashboard sebagai progress. Komisi dipakai di menu Kinerja Sales (estimasi dari omzet).</p>
+      </div>
+
+      <div className="card p-5">
         <h3 className="mb-3 text-[14px] font-extrabold">Keamanan Pendaftaran</h3>
         <Field name="signup_code" label="Kode Undangan (untuk daftar akun tim)" defaultValue={company.signup_code} placeholder="contoh: LATITUDE2026" />
         <p className="mt-2 text-[11.5px] text-ink-3">

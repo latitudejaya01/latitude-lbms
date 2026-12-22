@@ -12,6 +12,8 @@ export type Company = {
   bank_no: string;
   bank_atasnama: string;
   signup_code: string;
+  target_bulanan: number;
+  komisi_persen: number;
 };
 
 const FALLBACK: Company = {
@@ -26,6 +28,8 @@ const FALLBACK: Company = {
   bank_no: "7475208617",
   bank_atasnama: "IHSAN FADHILAH",
   signup_code: "",
+  target_bulanan: 0,
+  komisi_persen: 0,
 };
 
 export async function getCompany(): Promise<Company> {
@@ -33,7 +37,7 @@ export async function getCompany(): Promise<Company> {
     const supabase = createClient();
     const { data } = await supabase
       .from("company_settings")
-      .select("nama, tagline, alamat, kota, kontak, email, instagram, bank_name, bank_no, bank_atasnama, signup_code")
+      .select("nama, tagline, alamat, kota, kontak, email, instagram, bank_name, bank_no, bank_atasnama, signup_code, target_bulanan, komisi_persen")
       .eq("id", 1)
       .single();
     if (!data) return FALLBACK;
@@ -49,6 +53,8 @@ export async function getCompany(): Promise<Company> {
       bank_no: data.bank_no ?? "",
       bank_atasnama: data.bank_atasnama ?? "",
       signup_code: data.signup_code ?? "",
+      target_bulanan: Number(data.target_bulanan ?? 0),
+      komisi_persen: Number(data.komisi_persen ?? 0),
     };
   } catch {
     return FALLBACK;

@@ -13,6 +13,7 @@ import { OrderNotes, type OrderNote } from "@/components/order-notes";
 import { NameImport } from "@/components/name-import";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
 import { CostForm, type CostRow } from "@/components/cost-form";
+import { CopyLinkButton } from "@/components/copy-link-button";
 import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
 import { PIPELINE, DELIVERED, type Order, type OrderItem, type Payment } from "@/lib/types";
@@ -112,6 +113,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           </Link>
           <div className="flex flex-wrap gap-2">
             <WaButton phone={o.customers?.whatsapp ?? null} text={waText} label="💬 Kirim ke WhatsApp" variant="plain" />
+            <CopyLinkButton path={`/track/${o.id}`} label="🔗 Link Status" />
             {canManage && <PaymentForm orderId={o.id} sisa={sisa} />}
             <OrderActions orderId={o.id} status={o.status} nextLabel={nextLabel} canManage={canManage} />
           </div>

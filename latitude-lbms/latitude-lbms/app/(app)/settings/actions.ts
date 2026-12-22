@@ -28,6 +28,8 @@ export async function saveCompany(formData: FormData) {
       bank_no: val("bank_no"),
       bank_atasnama: val("bank_atasnama"),
       signup_code: val("signup_code"),
+      target_bulanan: Number(formData.get("target_bulanan") || 0),
+      komisi_persen: Number(formData.get("komisi_persen") || 0),
       updated_at: new Date().toISOString(),
     })
     .eq("id", 1);

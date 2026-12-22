@@ -2,9 +2,10 @@ import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getFinance } from "@/lib/finance";
+import { getCompany } from "@/lib/company";
 import { Topbar } from "@/components/topbar";
 import { AreaChart, BarList, CashflowBars } from "@/components/charts";
-import { rpc, tgl } from "@/lib/format";
+import { rp, rpc, tgl } from "@/lib/format";
 import { PIPELINE, type Order } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export default async function DashboardPage() {
 
   // Keuangan hanya untuk Owner
   const fin = isOwner ? await getFinance() : null;
+  const company = isOwner ? await getCompany() : null;
   const saldoKas = fin ? fin.kasMasuk - fin.kasKeluar : 0;
   const money = fin
     ? [
@@ -176,6 +178,24 @@ export default async function DashboardPage() {
             </div>
           </>
         )}
+
+        {/* Target Omzet Bulan Ini — Owner */}
+        {isOwner && company && company.target_bulanan > 0 && (() => {
+          const bulanIni = monthly[monthly.length - 1]?.value ?? 0;
+          const pct = Math.min(100, Math.round((bulanIni / company.target_bulanan) * 100));
+          return (
+            <div className="mb-4 card p-5">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-[14.5px] font-extrabold"><i className="ti ti-target-arrow text-teal" aria-hidden="true" /> Target Omzet Bulan Ini</h3>
+                <span className="text-[12.5px] text-ink-2"><b className="text-ink">{rp(bulanIni)}</b> / {rp(company.target_bulanan)} <b className={pct >= 100 ? "text-[#167a42]" : "text-teal-2"}>({pct}%)</b></span>
+              </div>
+              <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--track)]">
+                <div className={"h-full rounded-full " + (pct >= 100 ? "bg-[#167a42]" : "bg-teal")} style={{ width: `${pct}%` }} />
+              </div>
+              <p className="mt-2 text-[11.5px] text-ink-3">{pct >= 100 ? "🎉 Target tercapai! Mantap." : `Kurang ${rp(company.target_bulanan - bulanIni)} lagi untuk capai target.`}</p>
+            </div>
+          );
+        })()}
 
         {/* Analitik */}
         <h3 className="mb-2 mt-6 flex items-center gap-2 text-[14.5px] font-extrabold">

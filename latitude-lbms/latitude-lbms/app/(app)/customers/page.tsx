@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { AddCustomer } from "@/components/add-customer";
 import { CustomersTable, type CustomerRow } from "@/components/customers-table";
+import { ExportListButton } from "@/components/export-list-button";
 import type { Customer } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,33 @@ export default async function CustomersPage() {
             <h2 className="text-[20px] font-extrabold">Customer & CRM</h2>
             <p className="text-[13px] text-ink-2">Database pelanggan Latitude Project</p>
           </div>
-          <AddCustomer />
+          <div className="flex items-center gap-2">
+            <ExportListButton
+              rows={custRows.map((c) => ({
+                kode: c.customer_code,
+                nama: c.nama_pic,
+                instansi: c.instansi ?? "",
+                whatsapp: c.whatsapp ?? "",
+                instagram: c.instagram ?? "",
+                produk: c.produk_minat ?? "",
+                potensi: c.potensi_value,
+                status: c.status,
+              }))}
+              columns={[
+                { key: "kode", label: "Kode" },
+                { key: "nama", label: "Nama PIC" },
+                { key: "instansi", label: "Instansi" },
+                { key: "whatsapp", label: "WhatsApp" },
+                { key: "instagram", label: "Instagram" },
+                { key: "produk", label: "Produk Minat" },
+                { key: "potensi", label: "Potensi (Rp)" },
+                { key: "status", label: "Status" },
+              ]}
+              filename="daftar-customer-{date}.xlsx"
+              title="Daftar Customer — Latitude Project"
+            />
+            <AddCustomer />
+          </div>
         </div>
 
         <CustomersTable rows={custRows} />

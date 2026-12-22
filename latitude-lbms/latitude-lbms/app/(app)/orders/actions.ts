@@ -41,6 +41,8 @@ export async function addOrder(formData: FormData) {
 
   const total = clean.reduce((a, it) => a + it.qty * it.harga, 0);
 
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { data: order, error } = await supabase
     .from("orders")
     .insert({
@@ -49,6 +51,7 @@ export async function addOrder(formData: FormData) {
       deadline,
       total,
       status: "inquiry",
+      created_by: user?.id ?? null,
     })
     .select("id, work_order_no")
     .single();
