@@ -40,6 +40,10 @@ export type Order = {
   deadline: string | null;
   total: number;
   notes?: string | null;
+  design_url?: string | null;
+  design_version?: string | null;
+  design_note?: string | null;
+  spec_note?: string | null;
   created_at: string;
   customers?: { instansi: string | null; nama_pic: string; whatsapp?: string | null; lokasi?: string | null } | null;
 };

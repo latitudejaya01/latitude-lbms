@@ -93,10 +93,12 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
         </table>
 
         <div className="mt-4 flex flex-wrap justify-between gap-5">
-          <div className="text-[12.5px] text-ink-2">
-            <div className="text-[10.5px] font-bold uppercase tracking-wide text-ink-3">Informasi Pembayaran</div>
-            Transfer BCA <b>1234567890</b>
-            <br />a.n. Latitude Project
+          <div className="rounded-lg border border-[#e6eaf0] bg-[#fafbfc] p-3 text-[12.5px] text-ink-2">
+            <div className="mb-1 text-[10.5px] font-bold uppercase tracking-wide text-ink-3">Pembayaran — Transfer ke</div>
+            <div className="text-[13px] font-extrabold text-ink">BANK BCA</div>
+            <div className="text-[15px] font-extrabold tracking-wide text-navy">7475208617</div>
+            <div>a.n. <b className="text-ink">IHSAN FADHILAH</b></div>
+            <div className="mt-1.5 text-[11px] text-ink-3">Cantumkan No. Invoice pada berita transfer.</div>
           </div>
           <div className="min-w-[240px] flex-1 max-w-[300px]">
             <div className="flex justify-between py-1.5"><span>Subtotal</span><b>{rp(o.total)}</b></div>

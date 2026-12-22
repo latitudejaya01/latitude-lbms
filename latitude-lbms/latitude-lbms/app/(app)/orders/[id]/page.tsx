@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { OrderActions } from "@/components/order-actions";
 import { NameListEditor } from "@/components/name-list-editor";
+import { DesignUploader } from "@/components/design-uploader";
 import { rp, tgl } from "@/lib/format";
 import { PIPELINE, DELIVERED, type Order, type OrderItem, type Payment } from "@/lib/types";
 
@@ -16,7 +17,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, work_order_no, status, order_date, deadline, total, notes, customers(instansi, nama_pic, whatsapp, lokasi)")
+    .select("id, work_order_no, status, order_date, deadline, total, notes, design_url, design_version, design_note, spec_note, customers(instansi, nama_pic, whatsapp, lokasi)")
     .eq("id", params.id)
     .single();
   if (!order) notFound();
@@ -153,6 +154,17 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               })}
             </ol>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <DesignUploader
+            orderId={o.id}
+            initialUrl={o.design_url ?? null}
+            initialVersion={o.design_version ?? null}
+            initialNote={o.design_note ?? null}
+            initialSpec={o.spec_note ?? null}
+            canManage={canManage}
+          />
         </div>
 
         <div className="mt-4">

@@ -106,6 +106,25 @@ export async function saveNameList(orderId: string, text: string) {
   return { ok: true, count: rows.length };
 }
 
+export async function saveDesign(
+  orderId: string,
+  data: { design_url: string; design_version: string; design_note: string; spec_note: string }
+) {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("orders")
+    .update({
+      design_url: data.design_url || null,
+      design_version: data.design_version || null,
+      design_note: data.design_note || null,
+      spec_note: data.spec_note || null,
+    })
+    .eq("id", orderId);
+  if (error) return { error: error.message };
+  revalidatePath(`/orders/${orderId}`);
+  return { ok: true };
+}
+
 export async function deleteOrder(orderId: string) {
   const supabase = createClient();
   const { error } = await supabase.from("orders").delete().eq("id", orderId);
