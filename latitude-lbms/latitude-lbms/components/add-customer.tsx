@@ -3,6 +3,9 @@
 import { useState, useTransition } from "react";
 import { addCustomer } from "@/app/(app)/customers/actions";
 
+// Saran produk (bisa dipilih ATAU diketik manual)
+const PRODUK_OPTS = ["PDH", "PDL", "Jersey", "Kaos", "Kaos Polo", "Kemeja", "Jaket", "Hoodie", "Sweater", "Rompi", "Almamater", "Seragam", "Totebag", "Topi"];
+
 export function AddCustomer() {
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -54,7 +57,7 @@ export function AddCustomer() {
                   <option>TikTok</option>
                 </select>
               </div>
-              <Field name="produk_minat" label="Produk Diminati" />
+              <Field name="produk_minat" label="Produk Diminati" options={PRODUK_OPTS} />
               <Field name="potensi_value" label="Potensi Order (Rp)" type="number" />
               <div className="flex flex-col gap-1.5">
                 <label className="label">Status</label>
@@ -85,11 +88,17 @@ export function AddCustomer() {
   );
 }
 
-function Field({ name, label, type = "text", required = false }: { name: string; label: string; type?: string; required?: boolean }) {
+function Field({ name, label, type = "text", required = false, options }: { name: string; label: string; type?: string; required?: boolean; options?: string[] }) {
+  const listId = options ? `${name}-opts` : undefined;
   return (
     <div className="flex flex-col gap-1.5">
       <label className="label">{label}</label>
-      <input name={name} type={type} required={required} className="input" />
+      <input name={name} type={type} required={required} className="input" autoComplete="off" list={listId} />
+      {options && (
+        <datalist id={listId}>
+          {options.map((o) => <option key={o} value={o} />)}
+        </datalist>
+      )}
     </div>
   );
 }

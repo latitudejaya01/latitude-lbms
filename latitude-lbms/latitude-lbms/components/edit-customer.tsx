@@ -44,7 +44,7 @@ export function EditCustomer({ customer }: { customer: Customer }) {
             <option>TikTok</option>
           </select>
         </div>
-        <Field name="produk_minat" label="Produk Diminati" def={f.produk_minat ?? ""} />
+        <Field name="produk_minat" label="Produk Diminati" def={f.produk_minat ?? ""} options={PRODUK_OPTS} />
         <Field name="potensi_value" label="Potensi Order (Rp)" type="number" def={String(f.potensi_value ?? 0)} />
         <div className="flex flex-col gap-1.5">
           <label className="label">Status</label>
@@ -85,11 +85,19 @@ export function EditCustomer({ customer }: { customer: Customer }) {
   );
 }
 
-function Field({ name, label, def, type = "text", required = false }: { name: string; label: string; def: string; type?: string; required?: boolean }) {
+const PRODUK_OPTS = ["PDH", "PDL", "Jersey", "Kaos", "Kaos Polo", "Kemeja", "Jaket", "Hoodie", "Sweater", "Rompi", "Almamater", "Seragam", "Totebag", "Topi"];
+
+function Field({ name, label, def, type = "text", required = false, options }: { name: string; label: string; def: string; type?: string; required?: boolean; options?: string[] }) {
+  const listId = options ? `edit-${name}-opts` : undefined;
   return (
     <div className="flex flex-col gap-1.5">
       <label className="label">{label}</label>
-      <input name={name} type={type} defaultValue={def} required={required} className="input" />
+      <input name={name} type={type} defaultValue={def} required={required} className="input" autoComplete="off" list={listId} />
+      {options && (
+        <datalist id={listId}>
+          {options.map((o) => <option key={o} value={o} />)}
+        </datalist>
+      )}
     </div>
   );
 }

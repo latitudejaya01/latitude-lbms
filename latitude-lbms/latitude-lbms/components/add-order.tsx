@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import { addOrder } from "@/app/(app)/orders/actions";
 
+const PRODUK_OPTS = ["PDH", "PDL", "Jersey", "Kaos", "Kaos Polo", "Kemeja", "Jaket", "Hoodie", "Sweater", "Rompi", "Almamater", "Seragam", "Totebag", "Topi"];
+
 type Opt = { id: string; label: string };
 type Prod = { id: string; nama: string; base_price: number };
 
@@ -101,7 +103,10 @@ export function AddOrder({ customers, products = [] }: { customers: Opt[]; produ
                 )}
                 <div className="flex flex-col gap-1.5">
                   <label className="label">Produk</label>
-                  <input name="product" className="input" placeholder="PDH, Jersey…" value={produk} onChange={(e) => setProduk(e.target.value)} />
+                  <input name="product" className="input" placeholder="PDH, Jersey…" autoComplete="off" list="order-produk-opts" value={produk} onChange={(e) => setProduk(e.target.value)} />
+                  <datalist id="order-produk-opts">
+                    {PRODUK_OPTS.map((o) => <option key={o} value={o} />)}
+                  </datalist>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="label">Deadline</label>
