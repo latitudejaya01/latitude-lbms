@@ -28,6 +28,7 @@ export function OrderItemsEditor({
   const [okMsg, setOkMsg] = useState<string | null>(null);
 
   const total = rows.reduce((a, r) => a + (Number(r.qty) || 0) * (Number(r.harga) || 0), 0);
+  const totalQty = rows.reduce((a, r) => a + (Number(r.qty) || 0), 0);
 
   function set(i: number, k: keyof Row, v: string) {
     setRows((p) => p.map((r, idx) => (idx === i ? { ...r, [k]: v } : r)));
@@ -93,7 +94,7 @@ export function OrderItemsEditor({
           <button onClick={addRow} className="mt-3 rounded-lg border border-dashed border-[var(--border-strong)] px-3 py-1.5 text-[12px] font-bold text-teal-2 hover:bg-[var(--subtle)]">+ Tambah item</button>
 
           <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3">
-            <span className="text-[13px] font-bold text-ink-2">Total baru</span>
+            <span className="text-[13px] font-bold text-ink-2">Total baru <span className="ml-1 rounded bg-[var(--subtle)] px-2 py-0.5 text-[12px] text-ink-2">{totalQty} pcs</span></span>
             <span className="text-[18px] font-extrabold">{rp(total)}</span>
           </div>
 

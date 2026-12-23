@@ -37,16 +37,15 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   if (!order) notFound();
   const o = order as unknown as Order;
 
-  // Kolom tambahan (migrasi 0013) diambil terpisah & toleran — kalau belum ada, halaman tetap jalan
-  const { data: oEx } = await supabase.from("orders").select("alamat_kirim, metode_kirim, admin_marketing").eq("id", params.id).maybeSingle();
-  if (oEx) { o.alamat_kirim = oEx.alamat_kirim; o.metode_kirim = oEx.metode_kirim; o.admin_marketing = oEx.admin_marketing; }
-
-  const [{ data: items }, { data: payments }, { data: names }, { data: notes }] = await Promise.all([
+  const [{ data: items }, { data: payments }, { data: names }, { data: notes }, { data: oEx }] = await Promise.all([
     supabase.from("order_items").select("id, order_id, product_name, material_name, qty, unit_price, line_total").eq("order_id", o.id),
     supabase.from("payments").select("id, order_id, type, amount, method, paid_at").eq("order_id", o.id).order("paid_at", { ascending: true }),
     supabase.from("order_name_list").select("no, nama, size, no_punggung, catatan").eq("order_id", o.id).order("no", { ascending: true }),
     supabase.from("order_notes").select("id, kind, body, tindakan, status, created_at").eq("order_id", o.id).order("created_at", { ascending: false }),
+    // Kolom tambahan (migrasi 0013) — toleran: kalau belum ada, halaman tetap jalan
+    supabase.from("orders").select("alamat_kirim, metode_kirim, admin_marketing").eq("id", params.id).maybeSingle(),
   ]);
+  if (oEx) { o.alamat_kirim = (oEx as any).alamat_kirim; o.metode_kirim = (oEx as any).metode_kirim; o.admin_marketing = (oEx as any).admin_marketing; }
   const its = (items ?? []) as OrderItem[];
   const pays = (payments ?? []) as Payment[];
   const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];

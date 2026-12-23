@@ -82,7 +82,10 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
     return { slot, keterangan: r?.keterangan ?? "", url: r?.path ? logoUrl.get(r.path) ?? null : null };
   });
   const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];
-  const totalQty = nameRows.length || its.reduce((a, it) => a + Number(it.qty ?? 0), 0);
+  // Jumlah total = dari ITEM ORDER (sumber data utama; ikut berubah saat item diedit),
+  // fallback ke jumlah daftar nama bila item belum ada.
+  const itemQty = its.reduce((a, it) => a + Number(it.qty ?? 0), 0);
+  const totalQty = itemQty || nameRows.length;
   const produkNama = its.map((i) => i.product_name).filter(Boolean).join(", ") || "-";
 
   const rekapMap = new Map<string, number>();
