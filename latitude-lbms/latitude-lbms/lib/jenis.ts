@@ -1,3 +1,6 @@
+// Kategori/segmen customer.
+export const KATEGORI_CUSTOMER = ["Sekolah", "Kampus", "Perusahaan", "Instansi", "Organisasi", "Komunitas", "UMKM", "Perorangan", "Lainnya"];
+
 // Daftar jenis produk standar — dipakai form publik, size chart, dll.
 export const JENIS_PRODUK = [
   "PDH", "PDL", "Jersey", "Kaos", "Kaos Polo", "Kemeja", "Jaket",

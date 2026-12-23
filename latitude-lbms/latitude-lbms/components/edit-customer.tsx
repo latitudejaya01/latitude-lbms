@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateCustomer, deleteCustomer } from "@/app/(app)/customers/actions";
+import { KATEGORI_CUSTOMER } from "@/lib/jenis";
 import type { Customer } from "@/lib/types";
 
 export function EditCustomer({ customer }: { customer: Customer }) {
@@ -32,6 +33,13 @@ export function EditCustomer({ customer }: { customer: Customer }) {
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <Field name="nama_pic" label="Nama PIC" def={f.nama_pic} required />
         <Field name="instansi" label="Instansi" def={f.instansi ?? ""} />
+        <div className="flex flex-col gap-1.5">
+          <label className="label">Kategori</label>
+          <select name="kategori" defaultValue={(f as any).kategori ?? ""} className="input">
+            <option value="">— pilih —</option>
+            {KATEGORI_CUSTOMER.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </div>
         <Field name="whatsapp" label="No. WhatsApp" def={f.whatsapp ?? ""} />
         <Field name="instagram" label="Instagram" def={f.instagram ?? ""} />
         <Field name="lokasi" label="Lokasi" def={f.lokasi ?? ""} />

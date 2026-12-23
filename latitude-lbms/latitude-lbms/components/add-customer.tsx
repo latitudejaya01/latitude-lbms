@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { addCustomer } from "@/app/(app)/customers/actions";
+import { KATEGORI_CUSTOMER } from "@/lib/jenis";
 
 // Saran produk (bisa dipilih ATAU diketik manual)
 const PRODUK_OPTS = ["PDH", "PDL", "Jersey", "Kaos", "Kaos Polo", "Kemeja", "Jaket", "Hoodie", "Sweater", "Rompi", "Almamater", "Seragam", "Totebag", "Topi"];
@@ -45,6 +46,13 @@ export function AddCustomer() {
             <div className="grid grid-cols-1 gap-3.5 p-5 sm:grid-cols-2">
               <Field name="nama_pic" label="Nama PIC" required />
               <Field name="instansi" label="Instansi" />
+              <div className="flex flex-col gap-1.5">
+                <label className="label">Kategori</label>
+                <select name="kategori" className="input" defaultValue="">
+                  <option value="">— pilih —</option>
+                  {KATEGORI_CUSTOMER.map((k) => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </div>
               <Field name="whatsapp" label="No. WhatsApp" />
               <Field name="instagram" label="Instagram" />
               <Field name="lokasi" label="Lokasi" />

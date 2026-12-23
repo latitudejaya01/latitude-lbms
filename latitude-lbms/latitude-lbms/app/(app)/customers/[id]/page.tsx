@@ -22,6 +22,10 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
   if (!data) notFound();
   const c = data as Customer;
 
+  // Kategori (toleran: kolom baru 0018) untuk prefill form edit
+  const { data: kc } = await supabase.from("customers").select("kategori").eq("id", params.id).maybeSingle();
+  if (kc) (c as any).kategori = (kc as any).kategori ?? null;
+
   const { data: orderData } = await supabase
     .from("orders")
     .select("id, work_order_no, status, order_date, deadline, total")

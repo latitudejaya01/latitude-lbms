@@ -23,8 +23,9 @@ export async function addCustomer(formData: FormData) {
   const supabase = createClient();
   const { count } = await supabase.from("customers").select("id", { count: "exact", head: true });
   const code = "CUST-" + String((count ?? 0) + 1).padStart(3, "0");
-  const { error } = await supabase.from("customers").insert({ customer_code: code, ...payload(formData) });
+  const { data: ins, error } = await supabase.from("customers").insert({ customer_code: code, ...payload(formData) }).select("id").single();
   if (error) return { error: error.message };
+  await applyKategori(supabase, ins?.id, formData); // toleran (kolom baru 0018)
   revalidatePath("/customers");
   revalidatePath("/dashboard");
   return { ok: true };
@@ -34,9 +35,17 @@ export async function updateCustomer(id: string, formData: FormData) {
   const supabase = createClient();
   const { error } = await supabase.from("customers").update(payload(formData)).eq("id", id);
   if (error) return { error: error.message };
+  await applyKategori(supabase, id, formData);
   revalidatePath("/customers");
   revalidatePath(`/customers/${id}`);
   return { ok: true };
+}
+
+// Set kategori terpisah & toleran: kalau kolom belum ada (0018 belum jalan), diabaikan tanpa error.
+async function applyKategori(supabase: ReturnType<typeof createClient>, id: string | undefined, formData: FormData) {
+  const kategori = String(formData.get("kategori") || "").trim() || null;
+  if (!id) return;
+  await supabase.from("customers").update({ kategori }).eq("id", id);
 }
 
 export async function deleteCustomer(id: string) {

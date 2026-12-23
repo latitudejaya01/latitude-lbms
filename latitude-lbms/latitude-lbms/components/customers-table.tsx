@@ -10,6 +10,7 @@ export type CustomerRow = {
   customer_code: string;
   nama_pic: string;
   instansi: string | null;
+  kategori: string | null;
   whatsapp: string | null;
   instagram: string | null;
   produk_minat: string | null;
@@ -27,11 +28,14 @@ const STATUS_LABEL: Record<string, { t: string; c: string }> = {
 export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [kat, setKat] = useState("");
+  const kategoriList = Array.from(new Set(rows.map((r) => r.kategori).filter(Boolean))) as string[];
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((c) => {
       if (status && c.status !== status) return false;
+      if (kat && c.kategori !== kat) return false;
       if (!needle) return true;
       return (
         (c.nama_pic || "").toLowerCase().includes(needle) ||
@@ -40,7 +44,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
         (c.whatsapp || "").toLowerCase().includes(needle)
       );
     });
-  }, [rows, q, status]);
+  }, [rows, q, status, kat]);
 
   return (
     <div>
@@ -49,6 +53,12 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
           <i className="ti ti-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-ink-3" aria-hidden="true" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, instansi, kode, atau no. WA…" className="input w-full !pl-9" />
         </div>
+        {kategoriList.length > 0 && (
+          <select value={kat} onChange={(e) => setKat(e.target.value)} className="input !w-auto">
+            <option value="">Semua kategori</option>
+            {kategoriList.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        )}
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="input !w-auto">
           <option value="">Semua status</option>
           <option value="deal">Deal</option>
@@ -65,6 +75,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
             <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
               <th className="px-[14px] py-3">Kode</th>
               <th className="px-[14px] py-3">Customer</th>
+              <th className="px-[14px] py-3">Kategori</th>
               <th className="px-[14px] py-3">Kontak</th>
               <th className="px-[14px] py-3">Produk</th>
               <th className="px-[14px] py-3 text-right">Potensi</th>
@@ -84,6 +95,9 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
                     <div className="text-[11.5px] text-ink-3">{c.instansi}</div>
                   </td>
                   <td className="px-[14px] py-3">
+                    {c.kategori ? <span className="rounded-md bg-[#eef1f6] px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">{c.kategori}</span> : <span className="text-ink-3">-</span>}
+                  </td>
+                  <td className="px-[14px] py-3">
                     <div className="flex items-center gap-2">
                       <span>{c.whatsapp || <span className="text-ink-3">-</span>}</span>
                       {c.whatsapp && <WaButton phone={c.whatsapp} text={`Halo ${c.nama_pic || "Kak"} 👋`} label="💬 WA" variant="teal" small />}
@@ -98,7 +112,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-[14px] py-10 text-center text-ink-3">
+                <td colSpan={7} className="px-[14px] py-10 text-center text-ink-3">
                   {rows.length === 0 ? "Belum ada customer. Klik “Tambah Customer”." : "Tidak ada customer yang cocok."}
                 </td>
               </tr>
