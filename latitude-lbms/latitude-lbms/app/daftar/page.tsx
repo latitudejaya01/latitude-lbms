@@ -1,26 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const PRODUK = ["PDH", "PDL", "Jersey", "Kaos", "Kaos Polo", "Kemeja", "Jaket", "Hoodie", "Sweater", "Rompi", "Almamater", "Seragam", "Totebag", "Topi", "Lainnya"];
 const BAHAN = ["Cotton Combed 24s", "Cotton Combed 30s", "American Drill", "Nagata Drill", "Japan Drill", "Lacoste/PE", "Lacoste CVC", "Fleece", "Baby Terry", "Taslan", "Drifit", "Belum tahu"];
 const KIRIM = ["Ambil di tempat (Depok)", "Kirim via ekspedisi (JNE/J&T/dll)", "COD / antar (area tertentu)", "Belum tahu"];
-const DEFAULT_WA = "6289638170918"; // cadangan bila fungsi kontak belum dijalankan
+const SUMBER = ["Instagram", "TikTok", "WhatsApp / Broadcast", "Teman / rekomendasi", "Google / pencarian", "Kampus / organisasi", "Pernah pesan sebelumnya", "Lainnya"];
+const BUCKET = "designs";
+const ACCEPT = "image/*,.pdf,.ai,.cdr,.eps,.svg,.psd,.zip,.rar";
 
 const rupiah = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
-function normWa(p: string) {
-  let d = (p || "").replace(/[^\d]/g, "");
-  if (d.startsWith("0")) d = "62" + d.slice(1);
-  if (d.startsWith("620")) d = "62" + d.slice(3);
-  if (!d.startsWith("62") && d.length >= 9) d = "62" + d;
-  return d;
+function safeName(name: string) {
+  return name.replace(/[^\w.\-]+/g, "_").slice(-60);
 }
 
 export default function DaftarCustomerPage() {
   const [nama, setNama] = useState("");
   const [instansi, setInstansi] = useState("");
   const [wa, setWa] = useState("");
+  const [sumber, setSumber] = useState("");
   const [produk, setProduk] = useState("");
   const [jumlah, setJumlah] = useState("");
   const [harga, setHarga] = useState("");
@@ -28,13 +27,16 @@ export default function DaftarCustomerPage() {
   const [kirim, setKirim] = useState("");
   const [desain, setDesain] = useState("");
   const [catatan, setCatatan] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const [adminWa, setAdminWa] = useState(DEFAULT_WA);
   const [company, setCompany] = useState("Latitude Project");
   const [busy, setBusy] = useState(false);
+  const [stepMsg, setStepMsg] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [waLink, setWaLink] = useState("");
+  const [resultWo, setResultWo] = useState("");
+  const [uploadedCount, setUploadedCount] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -42,7 +44,6 @@ export default function DaftarCustomerPage() {
         const supabase = createClient();
         const { data } = await supabase.rpc("get_public_contact");
         const row = Array.isArray(data) ? data[0] : null;
-        if (row?.kontak) setAdminWa(normWa(row.kontak));
         if (row?.nama) setCompany(row.nama);
       } catch { /* pakai default */ }
     })();
@@ -52,17 +53,16 @@ export default function DaftarCustomerPage() {
   const price = Number(harga) || 0;
   const total = qty * price;
 
-  function buildDetail() {
-    const L: string[] = [];
-    L.push(`Produk: ${produk || "-"}`);
-    L.push(`Jumlah: ${qty || "-"} pcs`);
-    if (price) L.push(`Harga/pcs: ${rupiah(price)}`);
-    if (total) L.push(`Perkiraan total: ${rupiah(total)}`);
-    L.push(`Jenis bahan: ${bahan || "-"}`);
-    L.push(`Pengiriman: ${kirim || "-"}`);
-    if (desain) L.push(`Info desain: ${desain}`);
-    if (catatan) L.push(`Catatan: ${catatan}`);
-    return L.join("\n");
+  function onPickFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    setFiles((prev) => {
+      const map = new Map(prev.map((f) => [f.name + f.size, f]));
+      for (const f of picked) map.set(f.name + f.size, f);
+      return Array.from(map.values());
+    });
+  }
+  function removeFile(key: string) {
+    setFiles((prev) => prev.filter((f) => f.name + f.size !== key));
   }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -74,23 +74,54 @@ export default function DaftarCustomerPage() {
     if (!qty) return setErr("Jumlah pesanan wajib diisi.");
 
     setBusy(true);
-    const detail = buildDetail();
+    setStepMsg("Menyimpan pesanan…");
     const supabase = createClient();
-    const { error } = await supabase.rpc("submit_customer_lead", {
-      p_nama: nama, p_instansi: instansi, p_whatsapp: wa, p_produk: produk, p_lokasi: "", p_catatan: detail,
-    });
-    setBusy(false);
-    if (error) { setErr("Gagal menyimpan: " + error.message); return; }
 
-    // Pesan WhatsApp lengkap untuk admin
-    const msg =
-      `Halo admin *${company}* 👋\n\nSaya *${nama}*${instansi ? ` (${instansi})` : ""} mau pesan:\n\n` +
-      detail +
-      `\n\nNo. WA saya: ${wa}\n\n_Saya akan lampirkan file desain/mentahan di chat ini._ 🙏`;
-    const link = `https://wa.me/${adminWa}?text=${encodeURIComponent(msg)}`;
-    setWaLink(link);
+    // 1) Buat Customer + Sales Order sekaligus (langsung masuk sistem)
+    const { data, error } = await supabase.rpc("submit_public_order", {
+      p_nama: nama, p_instansi: instansi, p_whatsapp: wa, p_sumber: sumber,
+      p_produk: produk, p_qty: qty, p_harga: price,
+      p_bahan: bahan, p_kirim: kirim, p_desain: desain, p_catatan: catatan,
+    });
+    const row = Array.isArray(data) ? data[0] : data;
+    const orderId: string | undefined = row?.order_id;
+    const wo: string = row?.wo ?? "";
+    if (error || !orderId) {
+      setBusy(false);
+      setStepMsg("");
+      setErr("Gagal menyimpan: " + (error?.message ?? "pesanan tidak terbuat"));
+      return;
+    }
+
+    // 2) Upload file mentahan ke folder order ini (bucket designs/<orderId>/)
+    let ok = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      setStepMsg(`Mengunggah file ${i + 1}/${files.length}…`);
+      const path = `${orderId}/${Date.now()}-${i}-${safeName(f.name)}`;
+      const { error: upErr } = await supabase.storage
+        .from(BUCKET)
+        .upload(path, f, { cacheControl: "3600", upsert: false, contentType: f.type || "application/octet-stream" });
+      if (upErr) continue;
+      const { error: recErr } = await supabase.rpc("record_order_design", {
+        p_order_id: orderId, p_path: path, p_filename: f.name,
+      });
+      if (!recErr) ok++;
+    }
+
+    setUploadedCount(ok);
+    setResultWo(wo);
+    setBusy(false);
+    setStepMsg("");
     setDone(true);
-    window.open(link, "_blank");
+  }
+
+  function resetForm() {
+    setDone(false);
+    setNama(""); setInstansi(""); setWa(""); setSumber("");
+    setProduk(""); setJumlah(""); setHarga(""); setBahan(""); setKirim("");
+    setDesain(""); setCatatan(""); setFiles([]);
+    if (fileRef.current) fileRef.current.value = "";
   }
 
   if (done) {
@@ -98,15 +129,20 @@ export default function DaftarCustomerPage() {
       <div className="min-h-screen bg-gradient-to-b from-[#13213a] to-[#0b111c] px-5 py-10">
         <div className="mx-auto max-w-[540px] rounded-2xl bg-white p-8 text-center shadow-2xl">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#e5f5ec] text-[26px]">✓</div>
-          <h2 className="text-[18px] font-extrabold text-[#167a42]">Pesanan terkirim! 🙏</h2>
+          <h2 className="text-[18px] font-extrabold text-[#167a42]">Pesanan diterima! 🙏</h2>
           <p className="mt-2 text-[13.5px] text-[#4a5568]">
-            Data kamu sudah masuk ke sistem <b>{company}</b>. Lanjutkan ke WhatsApp admin untuk mengirim <b>file desain / mentahan</b> dan konfirmasi.
+            Data &amp; pesanan kamu <b>sudah masuk ke sistem {company}</b>.
+            {resultWo && <> Nomor pesanan: <b>{resultWo}</b>.</>}
           </p>
-          <a href={waLink} target="_blank" rel="noreferrer" className="mt-5 inline-block rounded-xl bg-[#25D366] px-6 py-3 text-[14px] font-extrabold text-white">💬 Buka WhatsApp Admin</a>
-          <div className="mt-3">
-            <button onClick={() => { setDone(false); setNama(""); setInstansi(""); setWa(""); setProduk(""); setJumlah(""); setHarga(""); setBahan(""); setKirim(""); setDesain(""); setCatatan(""); }} className="text-[12.5px] font-semibold text-[#4a5568] underline">Isi pesanan lain</button>
+          <div className="mt-3 rounded-xl bg-[#f4f6f9] px-4 py-3 text-[13px] text-[#2d3748]">
+            {uploadedCount > 0
+              ? <>✅ <b>{uploadedCount} file mentahan</b> berhasil diunggah &amp; tersimpan di folder pesanan kamu.</>
+              : <>Belum ada file desain yang diunggah. Kamu bisa isi form lagi atau kirimkan file saat tim kami menghubungi.</>}
           </div>
-          <p className="mt-4 text-[11px] text-[#8a97ab]">Kalau WhatsApp tidak otomatis terbuka, klik tombol hijau di atas.</p>
+          <p className="mt-3 text-[12.5px] text-[#4a5568]">Tim <b>{company}</b> akan menghubungi kamu via WhatsApp untuk konfirmasi &amp; proses selanjutnya.</p>
+          <div className="mt-5">
+            <button onClick={resetForm} className="rounded-xl bg-[#2bb6a3] px-6 py-3 text-[14px] font-extrabold text-[#06201c]">Isi pesanan lain</button>
+          </div>
         </div>
       </div>
     );
@@ -123,13 +159,16 @@ export default function DaftarCustomerPage() {
         </div>
 
         <form onSubmit={submit} className="rounded-2xl bg-white p-6 shadow-2xl">
-          <p className="mb-4 text-[13px] text-[#4a5568]">Kolom bertanda <span className="text-[#cf3b43]">*</span> wajib. Setelah kirim, kamu diarahkan ke WhatsApp admin untuk melampirkan file desain.</p>
+          <p className="mb-4 text-[13px] text-[#4a5568]">Kolom bertanda <span className="text-[#cf3b43]">*</span> wajib. Data langsung masuk ke sistem kami — kamu bisa sekalian unggah file logo/desain di bawah.</p>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Field label="Nama Lengkap" req value={nama} onChange={setNama} placeholder="Nama / PIC" />
             <Field label="Nomor WhatsApp" req value={wa} onChange={setWa} placeholder="08xxxxxxxxxx" type="tel" />
           </div>
-          <Field label="Instansi / Organisasi" value={instansi} onChange={setInstansi} placeholder="mis. UIN Jakarta, komunitas (opsional)" />
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <Field label="Instansi / Organisasi" value={instansi} onChange={setInstansi} placeholder="mis. UIN Jakarta, komunitas (opsional)" />
+            <SelectField label="Tahu Latitude dari mana?" value={sumber} onChange={setSumber} options={SUMBER} />
+          </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <DataField label="Produk" req value={produk} onChange={setProduk} list="p-list" options={PRODUK} placeholder="Pilih / ketik" />
@@ -151,12 +190,38 @@ export default function DaftarCustomerPage() {
           <TextArea label="Informasi Desain" value={desain} onChange={setDesain} placeholder="Posisi logo (dada kiri/punggung), warna, nama/nomor punggung, teknik (sablon/bordir), dll." />
           <TextArea label="Catatan Tambahan" value={catatan} onChange={setCatatan} placeholder="Deadline, request khusus, dll. (opsional)" />
 
+          {/* Upload mentahan logo & desain */}
+          <div className="mb-3.5">
+            <label className="mb-1 block text-[12.5px] font-bold text-[#2d3748]">Upload Mentahan Logo / Desain (opsional)</label>
+            <div className="rounded-xl border border-dashed border-[#c6cdd8] bg-[#f8fafc] p-3">
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept={ACCEPT}
+                onChange={onPickFiles}
+                className="block w-full cursor-pointer text-[12px] text-[#4a5568] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#13213a] file:px-3 file:py-1.5 file:text-[12px] file:font-bold file:text-white"
+              />
+              <p className="mt-1.5 text-[11px] text-[#8a97ab]">Boleh pilih beberapa file. Format: JPG, PNG, PDF, AI, CDR, EPS, SVG, PSD, ZIP, RAR. Disarankan maks ±25MB/file.</p>
+              {files.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {files.map((f) => (
+                    <li key={f.name + f.size} className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11.5px]">
+                      <span className="truncate pr-2 text-[#2d3748]" title={f.name}>📎 {f.name} <span className="text-[#8a97ab]">({(f.size / 1024 / 1024).toFixed(1)}MB)</span></span>
+                      <button type="button" onClick={() => removeFile(f.name + f.size)} className="shrink-0 text-[#a5292f] hover:underline">hapus</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
           {err && <div className="mb-3 rounded-[10px] bg-[#fbe7e8] px-3 py-2 text-[12.5px] font-semibold text-[#a5292f]">{err}</div>}
 
           <button type="submit" disabled={busy} className="w-full rounded-xl bg-[#2bb6a3] py-3 text-[14.5px] font-extrabold text-[#06201c] disabled:opacity-60">
-            {busy ? "Mengirim…" : "Kirim Pesanan ke Admin"}
+            {busy ? (stepMsg || "Mengirim…") : "Kirim Pesanan"}
           </button>
-          <p className="mt-2 text-center text-[11px] text-[#8a97ab]">File desain/mentahan dikirim lewat WhatsApp setelah form ini.</p>
+          <p className="mt-2 text-center text-[11px] text-[#8a97ab]">Data &amp; file langsung tersimpan di sistem. Tim kami akan menghubungi via WhatsApp.</p>
         </form>
       </div>
     </div>

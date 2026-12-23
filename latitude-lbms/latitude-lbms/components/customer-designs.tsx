@@ -1,0 +1,93 @@
+"use client";
+
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { deleteOrderDesign } from "@/app/(app)/orders/designs-actions";
+import { tgl } from "@/lib/format";
+
+export type OrderDesign = {
+  id: string;
+  path: string;
+  filename: string | null;
+  created_at: string;
+  signedUrl: string | null;
+};
+
+function isImage(name: string | null) {
+  return !!name && /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(name);
+}
+function ext(name: string | null) {
+  const m = (name ?? "").match(/\.([a-z0-9]+)$/i);
+  return m ? m[1].toUpperCase() : "FILE";
+}
+
+export function CustomerDesigns({
+  orderId,
+  designs,
+  canManage,
+}: {
+  orderId: string;
+  designs: OrderDesign[];
+  canManage: boolean;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+
+  function remove(d: OrderDesign) {
+    if (!confirm("Hapus file mentahan ini? File aslinya juga akan terhapus.")) return;
+    start(async () => {
+      await deleteOrderDesign(d.id, orderId, d.path);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="card p-5">
+      <div className="mb-1 flex items-center justify-between">
+        <h3 className="text-[14px] font-extrabold">Mentahan dari Customer</h3>
+        <span className="text-[12px] text-ink-3">{designs.length} file</span>
+      </div>
+      <p className="mb-3 text-[12px] text-ink-3">
+        Logo &amp; file desain yang diunggah customer lewat form online. Tersimpan di folder order ini (resolusi penuh) &amp; bisa diunduh kapan saja.
+      </p>
+
+      {designs.length ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {designs.map((d) => {
+            const dl = d.signedUrl ? d.signedUrl + (d.signedUrl.includes("?") ? "&" : "?") + "download=" : null;
+            return (
+              <div key={d.id} className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--elev)]">
+                {d.signedUrl && isImage(d.filename) ? (
+                  <a href={d.signedUrl} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={d.signedUrl} alt={d.filename ?? "Mentahan"} className="h-32 w-full object-cover" />
+                  </a>
+                ) : (
+                  <div className="flex h-32 w-full flex-col items-center justify-center gap-1 bg-[var(--subtle)]">
+                    <span className="text-[22px]">📎</span>
+                    <span className="rounded bg-navy px-2 py-0.5 text-[10px] font-extrabold text-white">{ext(d.filename)}</span>
+                  </div>
+                )}
+                <div className="p-2">
+                  <div className="mb-1 truncate text-[11.5px] font-semibold" title={d.filename ?? ""}>{d.filename ?? "file"}</div>
+                  <div className="mb-1.5 text-[10.5px] text-ink-3">{tgl(d.created_at)}</div>
+                  <div className="flex items-center gap-2">
+                    {dl && <a href={dl} className="text-[11.5px] font-bold text-teal-2 hover:underline">⬇ Download</a>}
+                    {d.signedUrl && !dl && <span className="text-[11px] text-ink-3">—</span>}
+                    {canManage && (
+                      <button onClick={() => remove(d)} disabled={pending} className="text-[11.5px] text-ink-3 hover:text-[#a5292f] hover:underline">
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-[12.5px] text-ink-3">Belum ada file mentahan dari customer.</p>
+      )}
+    </div>
+  );
+}

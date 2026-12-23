@@ -12,6 +12,7 @@ import { WaTemplates } from "@/components/wa-templates";
 import { OrderNotes, type OrderNote } from "@/components/order-notes";
 import { NameImport } from "@/components/name-import";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
+import { CustomerDesigns, type OrderDesign } from "@/components/customer-designs";
 import { CostForm, type CostRow } from "@/components/cost-form";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { InvoiceTerms } from "@/components/invoice-terms";
@@ -58,6 +59,22 @@ export default async function OrderDetailPage({ params }: { params: { id: string
       .createSignedUrls(basePhotos.map((p) => p.path), 3600);
     const urlByPath = new Map((signed ?? []).map((s) => [s.path as string, s.signedUrl]));
     photos = basePhotos.map((p) => ({ ...p, signedUrl: urlByPath.get(p.path) ?? null }));
+  }
+
+  // Mentahan dari customer (form online): daftar file + signed URL (HD) untuk diunduh
+  const { data: designRows } = await supabase
+    .from("order_designs")
+    .select("id, path, filename, created_at")
+    .eq("order_id", o.id)
+    .order("created_at", { ascending: false });
+  const baseDesigns = (designRows ?? []) as { id: string; path: string; filename: string | null; created_at: string }[];
+  let designs: OrderDesign[] = baseDesigns.map((d) => ({ ...d, signedUrl: null }));
+  if (baseDesigns.length) {
+    const { data: signedD } = await supabase.storage
+      .from("designs")
+      .createSignedUrls(baseDesigns.map((d) => d.path), 3600);
+    const urlByPathD = new Map((signedD ?? []).map((s) => [s.path as string, s.signedUrl]));
+    designs = baseDesigns.map((d) => ({ ...d, signedUrl: urlByPathD.get(d.path) ?? null }));
   }
 
   const paid = pays.reduce((a, p) => a + Number(p.amount ?? 0), 0);
@@ -267,6 +284,10 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             initialSpec={o.spec_note ?? null}
             canManage={canManage}
           />
+        </div>
+
+        <div className="mt-4">
+          <CustomerDesigns orderId={o.id} designs={designs} canManage={canManage} />
         </div>
 
         <div className="mt-4">
