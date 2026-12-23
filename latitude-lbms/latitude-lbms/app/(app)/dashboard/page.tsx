@@ -5,6 +5,7 @@ import { getFinance } from "@/lib/finance";
 import { getCompany } from "@/lib/company";
 import { Topbar } from "@/components/topbar";
 import { AreaChart, BarList, CashflowBars } from "@/components/charts";
+import { StoragePanel } from "@/components/storage-panel";
 import { rp, rpc, tgl } from "@/lib/format";
 import { PIPELINE, type Order } from "@/lib/types";
 
@@ -35,6 +36,13 @@ export default async function DashboardPage() {
   // Keuangan hanya untuk Owner
   const fin = isOwner ? await getFinance() : null;
   const company = isOwner ? await getCompany() : null;
+
+  // Pemakaian storage (owner saja) — toleran kalau fungsi belum ada
+  let storageBytes = 0, storageFiles = 0;
+  if (isOwner) {
+    const { data: su } = await supabase.rpc("storage_usage");
+    for (const r of (su ?? []) as any[]) { storageBytes += Number(r.bytes ?? 0); storageFiles += Number(r.files ?? 0); }
+  }
   const saldoKas = fin ? fin.kasMasuk - fin.kasKeluar : 0;
   const money = fin
     ? [
@@ -289,6 +297,12 @@ export default async function DashboardPage() {
             </table>
           </div>
         </div>
+
+        {isOwner && (
+          <div className="mt-5">
+            <StoragePanel bytes={storageBytes} files={storageFiles} />
+          </div>
+        )}
       </div>
     </>
   );
