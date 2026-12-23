@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/company";
 import { PrintBar } from "@/components/print-button";
 import { rp, tgl } from "@/lib/format";
+import QRCode from "qrcode";
+
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://latitude-lbms.vercel.app";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +33,7 @@ export default async function StrukPrint({ params, searchParams }: { params: { i
   const paid = (pays ?? []).reduce((a: number, p: any) => a + Number(p.amount ?? 0), 0);
   const total = Number(o.total ?? 0);
   const sisa = total - paid;
+  const qr = await QRCode.toDataURL(`${SITE}/track/${o.id}`, { margin: 1, width: 160 });
 
   return (
     <div className="min-h-screen bg-[#f0f2f5] py-6">
@@ -70,6 +74,12 @@ export default async function StrukPrint({ params, searchParams }: { params: { i
             <Divider />
           </div>
         )}
+        <div className="flex flex-col items-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt="QR lacak status" width={96} height={96} />
+          <div className="text-[9px]">Scan untuk lacak status pesanan</div>
+        </div>
+        <Divider />
         <div className="text-center text-[10px]">
           <div>Terima kasih 🙏</div>
           <div>Barang/pesanan sudah dicek &amp; sesuai.</div>

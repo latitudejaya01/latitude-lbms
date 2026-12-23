@@ -22,6 +22,8 @@ export const NAV: NavItem[] = [
   { key: "reminders", label: "Pengingat", href: "/reminders", section: "Operasional", icon: "ti-bell-ringing", roles: ["owner", "sales"] },
   { key: "hpp", label: "Kalkulator HPP", href: "/hpp", section: "Operasional", icon: "ti-calculator", roles: ["owner", "sales", "produksi"] },
   { key: "vouchers", label: "Voucher / Promo", href: "/vouchers", section: "Operasional", icon: "ti-ticket", roles: ["owner", "sales"] },
+  { key: "quotations", label: "Penawaran", href: "/quotations", section: "Operasional", icon: "ti-file-invoice", roles: ["owner", "sales"] },
+  { key: "pajak", label: "Pajak UMKM", href: "/pajak", section: "Marketing & Analisis", icon: "ti-receipt-tax", roles: ["owner"] },
   { key: "testimonials", label: "Testimoni", href: "/testimonials", section: "Marketing & Analisis", icon: "ti-star", roles: ["owner", "sales"] },
   { key: "finance", label: "Keuangan", href: "/finance", section: "Keuangan", icon: "ti-wallet", roles: ["owner"] },
   { key: "reports", label: "Laporan", href: "/reports", section: "Keuangan", icon: "ti-file-spreadsheet", roles: ["owner"] },

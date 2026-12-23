@@ -128,6 +128,11 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   const orderResi = (shipRow as any)?.resi ?? null;
   const orderKurir = (shipRow as any)?.kurir ?? null;
 
+  // Status approval desain (toleran: kolom baru 0020)
+  const { data: apRow } = await supabase.from("orders").select("design_status, design_customer_note").eq("id", params.id).maybeSingle();
+  const designStatus = (apRow as any)?.design_status ?? null;
+  const designCustNote = (apRow as any)?.design_customer_note ?? null;
+
   const scPaths = [overridePath, libChart?.path].filter((p): p is string => !!p);
   const scUrl = new Map<string, string | null>();
   if (scPaths.length) {
@@ -361,6 +366,22 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             initial={its.map((it) => ({ product_name: it.product_name, qty: Number(it.qty), unit_price: Number(it.unit_price) }))}
             canManage={canManage}
           />
+        </div>
+
+        <div className="mt-4 card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[14px] font-extrabold">Persetujuan Desain (Online)</h3>
+              <p className="text-[12px] text-ink-3">Kirim link ke customer agar meng-ACC desain sebelum produksi.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              {designStatus === "disetujui" && <span className="rounded-md bg-[#e5f5ec] px-2.5 py-1 text-[12px] font-bold text-[#167a42]">✓ Disetujui</span>}
+              {designStatus === "revisi" && <span className="rounded-md bg-[#fbf1dc] px-2.5 py-1 text-[12px] font-bold text-[#8a5e13]">📝 Minta Revisi</span>}
+              {(!designStatus || designStatus === "pending") && <span className="rounded-md bg-[#eef1f6] px-2.5 py-1 text-[12px] font-bold text-ink-3">Menunggu</span>}
+              <CopyLinkButton path={`/approval/${o.id}`} label="🔗 Link Approval" />
+            </div>
+          </div>
+          {designStatus === "revisi" && designCustNote && <div className="mt-3 rounded-lg bg-[#fff8ec] px-3 py-2 text-[12.5px] text-[#8a5e13]"><b>Catatan revisi dari customer:</b> {designCustNote}</div>}
         </div>
 
         <div className="mt-4">
