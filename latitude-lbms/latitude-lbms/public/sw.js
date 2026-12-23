@@ -1,10 +1,14 @@
 // Service worker minimal untuk Latitude LBMS.
-// Sengaja TIDAK meng-cache halaman/aset agar aplikasi selalu versi terbaru
-// (menghindari masalah tampilan lama/"stale"). Hanya untuk memenuhi syarat
-// agar bisa dipasang ke layar HP (Add to Home Screen / Install).
+// TIDAK meng-cache dan TIDAK mengganggu permintaan ke domain lain
+// (mis. font ikon / Google Fonts dari CDN). Hanya ada agar aplikasi bisa
+// dipasang ke layar HP. Aplikasi selalu memuat versi terbaru dari jaringan.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (event) => {
-  // Network-only: teruskan langsung ke jaringan, tanpa cache.
+  const url = new URL(event.request.url);
+  // Lewatkan: permintaan ke domain lain (CDN font/ikon) & non-GET → biarkan
+  // browser menanganinya sendiri tanpa campur tangan service worker.
+  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Same-origin: teruskan ke jaringan apa adanya (tanpa cache).
   event.respondWith(fetch(event.request).catch(() => Response.error()));
 });
