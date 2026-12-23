@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { logActivity } from "@/lib/activity";
 import { PIPELINE } from "@/lib/types";
+import { normalizeSize, isKnownSize, sortRowsBySize } from "@/lib/sizes";
 
 type OrderItemInput = { product: string; qty: number; harga: number };
 
@@ -210,35 +211,37 @@ export async function setOrderStatus(orderId: string, status: string) {
   return { ok: true };
 }
 
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
 export async function saveNameList(orderId: string, text: string) {
   const supabase = createClient();
 
-  const rows = text
+  const parsed = text
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean)
-    .map((line, i) => {
+    .map((line) => {
       let s = line.replace(/^\s*\d+[.)]?\s*/, "").trim();
       let nama = s;
       let size: string | null = null;
       if (s.includes(",")) {
         const parts = s.split(",");
         nama = parts[0].trim();
-        const b = (parts[1] || "").trim().toUpperCase();
-        if (SIZES.includes(b)) size = b;
+        const b = (parts[1] || "").trim();
+        if (isKnownSize(b)) size = normalizeSize(b);
       } else {
         const toks = s.split(/\s+/);
-        const last = (toks[toks.length - 1] || "").toUpperCase();
-        if (SIZES.includes(last) && toks.length > 1) {
-          size = last;
+        const last = toks[toks.length - 1] || "";
+        if (isKnownSize(last) && toks.length > 1) {
+          size = normalizeSize(last);
           nama = toks.slice(0, -1).join(" ");
         }
       }
-      return { order_id: orderId, no: i + 1, nama, size };
+      return { order_id: orderId, nama, size };
     })
     .filter((r) => r.nama);
+
+  // RAPIKAN: urutkan ukuran terkecil → terbesar, lalu nomor urut ulang 1..N.
+  const rows = sortRowsBySize(parsed).map((r, i) => ({ ...r, no: i + 1 }));
 
   // Ganti seluruh daftar untuk order ini
   await supabase.from("order_name_list").delete().eq("order_id", orderId);

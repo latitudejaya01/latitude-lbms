@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/company";
 import { PrintBar } from "@/components/print-button";
 import { tgl } from "@/lib/format";
-import { normalizeSize, sortSizes } from "@/lib/sizes";
+import { normalizeSize, sortSizes, sortRowsBySize } from "@/lib/sizes";
 import { matchJenis } from "@/lib/jenis";
 import { type Order, type OrderItem } from "@/lib/types";
 
@@ -97,7 +97,7 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
     const { data: sg } = await supabase.storage.from("designs").createSignedUrls([scPath], 3600);
     scUrl = sg?.[0]?.signedUrl ?? null;
   }
-  const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];
+  const nameRows = sortRowsBySize((names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[]);
   // Jumlah total = dari ITEM ORDER (sumber data utama; ikut berubah saat item diedit),
   // fallback ke jumlah daftar nama bila item belum ada.
   const itemQty = its.reduce((a, it) => a + Number(it.qty ?? 0), 0);
@@ -269,7 +269,7 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
             <tbody>
               {nameRows.map((r, i) => (
                 <tr key={i}>
-                  <td className={cell + " text-center text-ink-3"}>{r.no ?? i + 1}</td>
+                  <td className={cell + " text-center text-ink-3"}>{i + 1}</td>
                   <td className={cell}>{r.nama}</td>
                   <td className={(r.no_punggung ? cell : blank) + " text-center font-bold"}>{r.no_punggung ?? ""}</td>
                   <td className={cell + " text-center font-bold"}>{normSize(r.size)}</td>

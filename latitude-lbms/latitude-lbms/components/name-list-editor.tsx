@@ -3,12 +3,13 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveNameList } from "@/app/(app)/orders/actions";
-import { normalizeSize, sortSizes } from "@/lib/sizes";
+import { normalizeSize, sortSizes, sortRowsBySize } from "@/lib/sizes";
 
 type Row = { no: number | null; nama: string; size: string | null; no_punggung?: string | null; catatan?: string | null };
 
-export function NameListEditor({ orderId, rows, canManage }: { orderId: string; rows: Row[]; canManage: boolean }) {
+export function NameListEditor({ orderId, rows: rawRows, canManage }: { orderId: string; rows: Row[]; canManage: boolean }) {
   const router = useRouter();
+  const rows = sortRowsBySize(rawRows); // tampil rapi (kecil → besar) walau data lama
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(rows.map((r) => `${r.nama}${r.size ? " " + r.size : ""}`).join("\n"));
   const [err, setErr] = useState<string | null>(null);
@@ -94,7 +95,7 @@ export function NameListEditor({ orderId, rows, canManage }: { orderId: string; 
             <tbody>
               {rows.map((r, i) => (
                 <tr key={i} className="border-t border-[var(--border)]">
-                  <td className="w-8 px-2 py-1.5 text-ink-3">{r.no ?? i + 1}</td>
+                  <td className="w-8 px-2 py-1.5 text-ink-3">{i + 1}</td>
                   <td className="px-2 py-1.5 font-semibold">{r.nama}</td>
                   {hasBack && <td className="px-2 py-1.5">{r.no_punggung ?? "-"}</td>}
                   <td className="w-12 px-2 py-1.5 text-right font-bold">{r.size ? normalizeSize(r.size) : "-"}</td>

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { normalizeSize } from "@/lib/sizes";
+import { normalizeSize, sortRowsBySize } from "@/lib/sizes";
 
 export type NameRow = {
   no?: number | null;
@@ -29,13 +29,16 @@ export async function importNameList(orderId: string, tipe: string, rows: NameRo
     }))
     .filter((r) => r.nama || r.size);
 
+  // RAPIKAN: urutkan dari ukuran terkecil → terbesar, lalu nomor urut ulang 1..N.
+  const tidy = sortRowsBySize(clean).map((r, i) => ({ ...r, no: i + 1 }));
+
   const { error: delErr } = await supabase.from("order_name_list").delete().eq("order_id", orderId);
   if (delErr) return { error: delErr.message };
 
-  if (clean.length) {
-    const { error } = await supabase.from("order_name_list").insert(clean);
+  if (tidy.length) {
+    const { error } = await supabase.from("order_name_list").insert(tidy);
     if (error) return { error: error.message };
   }
   revalidatePath(`/orders/${orderId}`);
-  return { ok: true, count: clean.length };
+  return { ok: true, count: tidy.length };
 }
