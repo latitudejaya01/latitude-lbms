@@ -16,6 +16,7 @@ import { CustomerDesigns, type OrderDesign } from "@/components/customer-designs
 import { OrderLogos, type LogoSlot } from "@/components/order-logos";
 import { OrderSizeChart } from "@/components/order-size-chart";
 import { OrderVendor } from "@/components/order-vendor";
+import { OrderVoucher } from "@/components/order-voucher";
 import { matchJenis } from "@/lib/jenis";
 import { OrderItemsEditor } from "@/components/order-items-editor";
 import { OrderHeaderEditor } from "@/components/order-header-editor";
@@ -122,6 +123,11 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   const vendorsList = (vlist ?? []) as { id: string; nama: string }[];
   const orderVendorId = (vOrder as any)?.vendor_id ?? null;
 
+  // Resi/kurir (toleran: kolom baru 0019)
+  const { data: shipRow } = await supabase.from("orders").select("resi, kurir").eq("id", params.id).maybeSingle();
+  const orderResi = (shipRow as any)?.resi ?? null;
+  const orderKurir = (shipRow as any)?.kurir ?? null;
+
   const scPaths = [overridePath, libChart?.path].filter((p): p is string => !!p);
   const scUrl = new Map<string, string | null>();
   if (scPaths.length) {
@@ -148,9 +154,13 @@ export default async function OrderDetailPage({ params }: { params: { id: string
       const { data: pc } = await supabase.from("production_costs").select("amount").in("production_job_id", jobIds);
       prodCosts = pc ?? [];
     }
+    // Pembayaran ke vendor/penjahit untuk order ini (toleran: tabel baru 0017)
+    const { data: vpay } = await supabase.from("vendor_payments").select("amount").eq("order_id", o.id);
+    const vendorPaid = (vpay ?? []).reduce((a: number, v: any) => a + Number(v.amount ?? 0), 0);
     hpp =
       prodCosts.reduce((a, c) => a + Number(c.amount ?? 0), 0) +
-      orderCosts.reduce((a, e) => a + Number(e.amount ?? 0), 0);
+      orderCosts.reduce((a, e) => a + Number(e.amount ?? 0), 0) +
+      vendorPaid;
   }
   const margin = Number(o.total ?? 0) - hpp;
   const marginPct = Number(o.total ?? 0) > 0 ? Math.round((margin / Number(o.total)) * 100) : 0;
@@ -339,6 +349,8 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             alamatKirim={o.alamat_kirim ?? null}
             adminMarketing={o.admin_marketing ?? null}
             notes={o.notes ?? null}
+            resi={orderResi}
+            kurir={orderKurir}
             canManage={canManage}
           />
         </div>
@@ -382,6 +394,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             canManage={canManage}
           />
         </div>
+
+        {canManage && (
+          <div className="mt-4">
+            <OrderVoucher orderId={o.id} canManage={canManage} />
+          </div>
+        )}
 
         <div className="mt-4">
           <InvoiceTerms

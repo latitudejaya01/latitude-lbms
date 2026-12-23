@@ -2,6 +2,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { AddProduct, DeleteProduct } from "@/components/add-product";
+import { ProductPhoto } from "@/components/product-photo";
 import { rp } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,10 @@ export default async function ProductsPage() {
     .order("nama", { ascending: true });
   const rows = (data ?? []) as Product[];
   const isOwner = profile.role === "owner";
+
+  // Foto produk (toleran: kolom image_path baru ada di 0019)
+  const imgMap = new Map<string, string | null>();
+  { const { data: im } = await supabase.from("products").select("id, image_path"); for (const p of im ?? []) imgMap.set((p as any).id, (p as any).image_path ?? null); }
 
   return (
     <>
@@ -34,6 +39,7 @@ export default async function ProductsPage() {
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
+                {isOwner && <th className="px-[14px] py-3">Foto</th>}
                 <th className="px-[14px] py-3">Produk</th>
                 <th className="px-[14px] py-3">Kategori</th>
                 <th className="px-[14px] py-3">SKU</th>
@@ -44,6 +50,7 @@ export default async function ProductsPage() {
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id} className="border-t border-[var(--border)]">
+                  {isOwner && <td className="px-[14px] py-3"><ProductPhoto productId={p.id} path={imgMap.get(p.id) ?? null} /></td>}
                   <td className="px-[14px] py-3 font-bold">{p.nama}</td>
                   <td className="px-[14px] py-3">{p.kategori ?? "-"}</td>
                   <td className="px-[14px] py-3 text-ink-3">{p.sku ?? "-"}</td>
@@ -53,7 +60,7 @@ export default async function ProductsPage() {
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={isOwner ? 5 : 4} className="px-[14px] py-10 text-center text-ink-3">
+                  <td colSpan={isOwner ? 6 : 4} className="px-[14px] py-10 text-center text-ink-3">
                     Belum ada produk. {isOwner ? 'Klik "Tambah Produk".' : ""}
                   </td>
                 </tr>

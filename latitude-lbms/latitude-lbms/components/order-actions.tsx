@@ -29,6 +29,9 @@ export function OrderActions({
       <Link href={`/print/wo/${orderId}`} target="_blank" className="btn">
         ⎙ Work Order
       </Link>
+      <Link href={`/print/struk/${orderId}`} target="_blank" className="btn">
+        🧾 Struk
+      </Link>
       {canManage && nextLabel && (
         <button
           className="btn btn-teal disabled:opacity-60"

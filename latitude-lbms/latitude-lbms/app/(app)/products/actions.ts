@@ -32,3 +32,15 @@ export async function deleteProduct(id: string) {
   revalidatePath("/products");
   return { ok: true };
 }
+
+// Set foto produk (best-effort; aman walau kolom image_path belum ada / 0019 belum jalan)
+export async function setProductImage(id: string, path: string | null) {
+  const me = await requireProfile();
+  if (me.role !== "owner") return { error: "Hanya Owner." };
+  const supabase = createClient();
+  await supabase.from("products").update({ image_path: path }).eq("id", id);
+  clearMemo("active-products");
+  revalidatePath("/products");
+  revalidatePath("/katalog");
+  return { ok: true };
+}

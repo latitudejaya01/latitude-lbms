@@ -86,6 +86,14 @@ export default async function TrackPage({ params }: { params: { id: string } }) 
             </div>
           )}
 
+          {(row.resi || row.kurir) && (
+            <div className="mt-4 rounded-xl border border-[#c3d8f3] bg-[#eef5ff] px-4 py-3 text-[13px]">
+              <div className="font-bold text-[#235aa8]">📦 Pengiriman</div>
+              {row.kurir && <div className="mt-0.5">Kurir: <b>{row.kurir}</b></div>}
+              {row.resi && <div>No. Resi: <b>{row.resi}</b></div>}
+            </div>
+          )}
+
           <div className="mt-4 text-center text-[11px] text-ink-3">
             Deadline: {tgl(row.deadline)} · Dibuat: {tgl(row.order_date)}
           </div>

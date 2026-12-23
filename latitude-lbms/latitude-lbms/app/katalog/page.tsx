@@ -12,7 +12,8 @@ export default async function KatalogPage() {
     supabase.rpc("get_public_contact"),
   ]);
   const company = (Array.isArray(contact) ? contact[0]?.nama : null) || "Latitude Project";
-  const products = (catalog ?? []) as { nama: string; kategori: string | null; base_price: number }[];
+  const products = (catalog ?? []) as { nama: string; kategori: string | null; base_price: number; image_path?: string | null }[];
+  const imgUrl = (p: string | null | undefined) => (p ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/catalog/${p}` : null);
   const testimonials = (testi ?? []) as { nama: string; instansi: string | null; rating: number | null; pesan: string | null }[];
 
   // kelompokkan per kategori
@@ -44,12 +45,23 @@ export default async function KatalogPage() {
             <div key={kat} className="mb-7">
               <h3 className="mb-3 text-[13px] font-extrabold uppercase tracking-wide text-[#2bb6a3]">{kat}</h3>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {items.map((p, i) => (
-                  <div key={i} className="rounded-xl border border-[#e7eaf0] bg-white p-4">
-                    <div className="text-[14px] font-bold text-[#1b2434]">{p.nama}</div>
-                    <div className="mt-1 text-[13px] font-extrabold text-[#1b8f80]">{p.base_price > 0 ? <>mulai {rp(p.base_price)}</> : "Hubungi kami"}</div>
-                  </div>
-                ))}
+                {items.map((p, i) => {
+                  const u = imgUrl(p.image_path);
+                  return (
+                    <div key={i} className="overflow-hidden rounded-xl border border-[#e7eaf0] bg-white">
+                      <div className="flex h-36 items-center justify-center bg-[#eef1f6]">
+                        {u ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={u} alt={p.nama} className="h-full w-full object-cover" />
+                        ) : <span className="text-[26px]">👕</span>}
+                      </div>
+                      <div className="p-3">
+                        <div className="text-[14px] font-bold text-[#1b2434]">{p.nama}</div>
+                        <div className="mt-1 text-[13px] font-extrabold text-[#1b8f80]">{p.base_price > 0 ? <>mulai {rp(p.base_price)}</> : "Hubungi kami"}</div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))

@@ -139,6 +139,12 @@ export async function updateOrderHeader(orderId: string, formData: FormData) {
     .update({ deadline, metode_kirim, alamat_kirim, admin_marketing, notes })
     .eq("id", orderId);
   if (error) return { error: error.message };
+  // Resi & kurir (toleran: kolom baru 0019 — best-effort, tak bikin error kalau belum ada)
+  const resi = String(formData.get("resi") || "").trim() || null;
+  const kurir = String(formData.get("kurir") || "").trim() || null;
+  if (formData.has("resi") || formData.has("kurir")) {
+    await supabase.from("orders").update({ resi, kurir }).eq("id", orderId);
+  }
   await logActivity("ubah", "order", "Ubah header WO (deadline/kirim/admin)");
   revalidatePath(`/orders/${orderId}`);
   revalidatePath("/dashboard");
