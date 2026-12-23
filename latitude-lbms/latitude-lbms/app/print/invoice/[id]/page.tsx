@@ -48,7 +48,7 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
               <b className="block text-[15px]">{company.nama.toUpperCase()}</b>
               <span className="block text-[11px] text-ink-2">{company.alamat}</span>
               <span className="block text-[11px] text-ink-2">{company.kota}</span>
-              <span className="block text-[11px] text-ink-2">{company.kontak}{company.instagram ? " · " + company.instagram : ""}</span>
+              <span className="block text-[11px] text-ink-2">{company.kontak}{company.instagram ? " · " + company.instagram : ""}{company.email ? " · " + company.email : ""}</span>
             </div>
           </div>
           <div className="text-right text-[12.5px] text-ink-2">

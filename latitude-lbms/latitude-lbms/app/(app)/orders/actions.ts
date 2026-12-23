@@ -124,6 +124,25 @@ export async function saveOrderItems(orderId: string, items: OrderItemInput[]) {
   return { ok: true, total };
 }
 
+// Ubah header Work Order: deadline, metode kirim, alamat kirim, admin/marketing.
+export async function updateOrderHeader(orderId: string, formData: FormData) {
+  const supabase = createClient();
+  if (!orderId) return { error: "Order tidak valid." };
+  const deadline = String(formData.get("deadline") || "") || null;
+  const metode_kirim = String(formData.get("metode_kirim") || "").trim() || null;
+  const alamat_kirim = String(formData.get("alamat_kirim") || "").trim() || null;
+  const admin_marketing = String(formData.get("admin_marketing") || "").trim() || null;
+  const { error } = await supabase
+    .from("orders")
+    .update({ deadline, metode_kirim, alamat_kirim, admin_marketing })
+    .eq("id", orderId);
+  if (error) return { error: error.message };
+  await logActivity("ubah", "order", "Ubah header WO (deadline/kirim/admin)");
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
 export async function addOrderCost(orderId: string, formData: FormData) {
   const supabase = createClient();
   const komponen = String(formData.get("komponen") || "Lainnya");

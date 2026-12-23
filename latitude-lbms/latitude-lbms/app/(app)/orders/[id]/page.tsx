@@ -14,6 +14,7 @@ import { NameImport } from "@/components/name-import";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
 import { CustomerDesigns, type OrderDesign } from "@/components/customer-designs";
 import { OrderItemsEditor } from "@/components/order-items-editor";
+import { OrderHeaderEditor } from "@/components/order-header-editor";
 import { CostForm, type CostRow } from "@/components/cost-form";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { InvoiceTerms } from "@/components/invoice-terms";
@@ -29,7 +30,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, work_order_no, status, order_date, deadline, total, discount, tax_percent, due_date, notes, design_url, design_version, design_note, spec_note, customers(instansi, nama_pic, whatsapp, lokasi)")
+    .select("id, work_order_no, status, order_date, deadline, total, discount, tax_percent, due_date, notes, design_url, design_version, design_note, spec_note, alamat_kirim, metode_kirim, admin_marketing, customers(instansi, nama_pic, whatsapp, lokasi)")
     .eq("id", params.id)
     .single();
   if (!order) notFound();
@@ -274,6 +275,17 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               })}
             </ol>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <OrderHeaderEditor
+            orderId={o.id}
+            deadline={o.deadline ?? null}
+            metodeKirim={o.metode_kirim ?? null}
+            alamatKirim={o.alamat_kirim ?? null}
+            adminMarketing={o.admin_marketing ?? null}
+            canManage={canManage}
+          />
         </div>
 
         <div className="mt-4">

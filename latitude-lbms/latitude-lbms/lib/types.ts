@@ -48,6 +48,9 @@ export type Order = {
   design_version?: string | null;
   design_note?: string | null;
   spec_note?: string | null;
+  alamat_kirim?: string | null;
+  metode_kirim?: string | null;
+  admin_marketing?: string | null;
   created_at: string;
   customers?: { instansi: string | null; nama_pic: string; whatsapp?: string | null; lokasi?: string | null } | null;
 };

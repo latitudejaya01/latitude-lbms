@@ -3,9 +3,9 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/company";
 import { PrintBar } from "@/components/print-button";
-import { rp, tgl } from "@/lib/format";
+import { tgl } from "@/lib/format";
 import { normalizeSize, sortSizes } from "@/lib/sizes";
-import { type Order, type OrderItem, type Payment } from "@/lib/types";
+import { type Order, type OrderItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -50,26 +50,20 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, work_order_no, status, order_date, deadline, total, notes, design_url, design_version, design_note, spec_note, customers(instansi, nama_pic, whatsapp, lokasi)"
+      "id, work_order_no, status, order_date, deadline, total, notes, design_url, design_version, design_note, spec_note, alamat_kirim, metode_kirim, admin_marketing, customers(instansi, nama_pic, whatsapp, lokasi)"
     )
     .eq("id", params.id)
     .single();
   if (!order) notFound();
   const o = order as unknown as Order;
 
-  const [{ data: items }, { data: payments }, { data: names }] = await Promise.all([
+  const [{ data: items }, { data: names }] = await Promise.all([
     supabase.from("order_items").select("id, order_id, product_name, material_name, qty, unit_price, line_total").eq("order_id", o.id),
-    supabase.from("payments").select("id, order_id, type, amount, method, paid_at").eq("order_id", o.id),
     supabase.from("order_name_list").select("no, nama, size, no_punggung, catatan").eq("order_id", o.id).order("no", { ascending: true }),
   ]);
   const its = (items ?? []) as OrderItem[];
   const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];
-  const pays = (payments ?? []) as Payment[];
-  const paid = pays.reduce((a, p) => a + Number(p.amount ?? 0), 0);
-  const dp = pays.filter((p) => p.type === "dp").reduce((a, p) => a + Number(p.amount ?? 0), 0);
-  const sisa = Number(o.total ?? 0) - paid;
   const totalQty = nameRows.length || its.reduce((a, it) => a + Number(it.qty ?? 0), 0);
-  const perPcs = totalQty > 0 ? Math.round(Number(o.total ?? 0) / totalQty) : 0;
   const produkNama = its.map((i) => i.product_name).filter(Boolean).join(", ") || "-";
 
   const rekapMap = new Map<string, number>();
@@ -89,7 +83,7 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
               <b className="block text-[15px]">{company.nama.toUpperCase()}</b>
               <span className="block text-[10.5px] text-ink-2">{company.tagline}</span>
               <span className="block text-[10.5px] text-ink-2">{company.alamat}{company.kota ? ", " + company.kota : ""}</span>
-              <span className="block text-[10.5px] text-ink-2">{company.kontak}{company.instagram ? " · " + company.instagram : ""}</span>
+              <span className="block text-[10.5px] text-ink-2">{company.kontak}{company.instagram ? " · " + company.instagram : ""}{company.email ? " · " + company.email : ""}</span>
             </div>
           </div>
           <div className="text-right">
@@ -106,8 +100,8 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
             <tr><td className={lbl}>No. Work Order</td><td className={cell}>{o.work_order_no}</td><td className={lbl}>Tanggal Order</td><td className={cell}>{tgl(o.order_date)}</td></tr>
             <tr><td className={lbl}>Nama Customer / Instansi</td><td className={cell}>{o.customers?.instansi ?? "-"}</td><td className={lbl}>PIC &amp; No. HP/WA</td><td className={cell}>{o.customers?.nama_pic} — {o.customers?.whatsapp ?? "-"}</td></tr>
             <tr><td className={lbl}>Produk</td><td className={cell}>{produkNama}</td><td className={lbl}>Jumlah Total</td><td className={cell}>{totalQty} pcs</td></tr>
-            <tr><td className={lbl}>Deadline Selesai</td><td className={cell}>{tgl(o.deadline)}</td><td className={lbl}>Admin / Marketing</td><td className={cell}>&nbsp;</td></tr>
-            <tr><td className={lbl}>Alamat Pengiriman</td><td className={cell}>{o.customers?.lokasi ?? "-"}</td><td className={lbl}>Metode Kirim</td><td className={cell}>☐ Ambil ☐ Ekspedisi ☐ Kurir</td></tr>
+            <tr><td className={lbl}>Deadline Selesai</td><td className={cell}>{tgl(o.deadline)}</td><td className={lbl}>Admin / Marketing</td><td className={cell}>{o.admin_marketing || "\u00A0"}</td></tr>
+            <tr><td className={lbl}>Alamat Pengiriman</td><td className={cell}>{o.alamat_kirim || o.customers?.lokasi || "-"}</td><td className={lbl}>Metode Kirim</td><td className={cell}>{o.metode_kirim || "☐ Ambil ☐ Ekspedisi ☐ Kurir"}</td></tr>
           </tbody>
         </table>
 
@@ -215,30 +209,17 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
           <p className="text-[11px] italic text-ink-3">Daftar nama &amp; ukuran belum diinput. Tambahkan di halaman detail order.</p>
         )}
 
-        {/* 6. PEMBAYARAN */}
-        <SecTitle>6. PEMBAYARAN</SecTitle>
-        <table className="w-full border-collapse">
-          <tbody>
-            <tr><td className={lbl}>Total Nilai Order</td><td className={cell}>{rp(o.total)}</td><td className={lbl}>Harga / pcs</td><td className={cell}>{perPcs ? rp(perPcs) : "-"}</td></tr>
-            <tr><td className={lbl}>DP (min. 50%)</td><td className={cell}>{rp(dp)}</td><td className={lbl}>Sudah Dibayar</td><td className={cell}>{rp(paid)}</td></tr>
-            <tr><td className={lbl}>Sisa Pelunasan</td><td className={cell}>{sisa > 0 ? rp(sisa) : "Lunas"}</td><td className={lbl}>Status</td><td className={cell}>{sisa > 0 ? "☐ DP ☐ Lunas" : "☑ Lunas"}</td></tr>
-          </tbody>
-        </table>
-        <div className="mt-2 rounded-lg border border-[#c7ced9] bg-[#fafbfc] p-2.5 text-[11.5px]">
-          <b>Pembayaran — Transfer {company.bank_name} {company.bank_no}</b> a.n. {company.bank_atasnama}. Cantumkan No. WO/Invoice pada berita transfer.
-        </div>
-
-        {/* 7. KETENTUAN PRODUKSI */}
-        <SecTitle>7. KETENTUAN PRODUKSI</SecTitle>
+        {/* 6. KETENTUAN PRODUKSI */}
+        <SecTitle>6. KETENTUAN PRODUKSI</SecTitle>
         <ol className="list-decimal space-y-1 pl-5 text-[10.5px] leading-snug text-ink-2">
           {KETENTUAN.map((k, i) => <li key={i}>{k}</li>)}
         </ol>
 
-        {/* 8. APPROVAL CUSTOMER */}
-        <SecTitle>8. APPROVAL CUSTOMER</SecTitle>
+        {/* 7. APPROVAL CUSTOMER */}
+        <SecTitle>7. APPROVAL CUSTOMER</SecTitle>
         <div className="mb-2 text-[12px] font-bold">Status desain: ☐ APPROVED – lanjut produksi&nbsp;&nbsp;&nbsp;☐ REVISI – lihat catatan desain</div>
         <p className="mb-3 text-[10.5px] text-ink-2">
-          Dengan menandatangani dokumen ini (atau menyetujui tertulis via WhatsApp/email), customer menyatakan telah memeriksa dan menyetujui desain, spesifikasi, data ukuran, jumlah, pembayaran, serta ketentuan produksi dalam Work Order ini.
+          Dengan menandatangani dokumen ini (atau menyetujui tertulis via WhatsApp/email), customer menyatakan telah memeriksa dan menyetujui desain, spesifikasi, data ukuran, jumlah, serta ketentuan produksi dalam Work Order ini.
         </p>
         <div className="grid grid-cols-2 gap-4">
           <div className="rounded-lg border border-[#c7ced9] p-3">
@@ -256,8 +237,8 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
         </div>
         <div className="mt-2 text-center text-[11px] font-extrabold text-navy">CUSTOMER APPROVAL = ACUAN PRODUKSI FINAL</div>
 
-        {/* 9. KONTROL PRODUKSI (INTERNAL) */}
-        <SecTitle>9. KONTROL PRODUKSI (INTERNAL – TIDAK UNTUK CUSTOMER)</SecTitle>
+        {/* 8. KONTROL PRODUKSI (INTERNAL) */}
+        <SecTitle>8. KONTROL PRODUKSI (INTERNAL – TIDAK UNTUK CUSTOMER)</SecTitle>
         <table className="w-full border-collapse text-[10.5px]">
           <thead>
             <tr>
