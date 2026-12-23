@@ -5,6 +5,7 @@ import { getCompany } from "@/lib/company";
 import { PrintBar } from "@/components/print-button";
 import { tgl } from "@/lib/format";
 import { normalizeSize, sortSizes } from "@/lib/sizes";
+import { matchJenis } from "@/lib/jenis";
 import { type Order, type OrderItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,21 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
     const r = logoBySlot.get(slot);
     return { slot, keterangan: r?.keterangan ?? "", url: r?.path ? logoUrl.get(r.path) ?? null : null };
   });
+
+  // Size chart: override order (toleran) → kalau kosong, pakai pustaka sesuai jenis produk
+  const { data: scRow } = await supabase.from("orders").select("size_chart_path, size_chart_note").eq("id", params.id).maybeSingle();
+  let scPath: string | null = (scRow as any)?.size_chart_path ?? null;
+  let scNote: string | null = (scRow as any)?.size_chart_note ?? null;
+  const scJenis = matchJenis(its[0]?.product_name);
+  if (!scPath && scJenis) {
+    const { data: lc } = await supabase.from("size_charts").select("path, keterangan").eq("jenis", scJenis).maybeSingle();
+    if (lc) { scPath = (lc as any).path ?? null; scNote = scNote || ((lc as any).keterangan ?? null); }
+  }
+  let scUrl: string | null = null;
+  if (scPath) {
+    const { data: sg } = await supabase.storage.from("designs").createSignedUrls([scPath], 3600);
+    scUrl = sg?.[0]?.signedUrl ?? null;
+  }
   const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];
   // Jumlah total = dari ITEM ORDER (sumber data utama; ikut berubah saat item diedit),
   // fallback ke jumlah daftar nama bila item belum ada.
@@ -203,6 +219,22 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
           ))}
         </div>
         <p className="mt-1 text-[10px] italic text-ink-3">Tiap slot: gambar logo/artwork + keterangan posisi, teknik, ukuran, dan warna.</p>
+
+        {/* SIZE CHART (otomatis sesuai jenis / override) */}
+        <div className="mt-3 mb-1 flex items-center justify-between">
+          <span className="text-[11.5px] font-bold text-ink-2">Size Chart{scJenis ? ` — ${scJenis}` : ""}</span>
+        </div>
+        <div className="rounded-lg border border-[#c7ced9] p-2">
+          <div className="flex min-h-[200px] items-center justify-center bg-[#fafbfc]">
+            {scUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={scUrl} alt="Size chart" className="max-h-[420px] w-full object-contain" />
+            ) : (
+              <span className="py-16 text-[11px] text-ink-3">— Size chart belum tersedia untuk jenis ini (atur di menu Size Chart) —</span>
+            )}
+          </div>
+          {scNote && <div className="mt-1 text-[10.5px] text-ink-2"><b>Keterangan:</b> {scNote}</div>}
+        </div>
 
         {/* 5. DATA UKURAN */}
         <SecTitle>5. DATA UKURAN</SecTitle>

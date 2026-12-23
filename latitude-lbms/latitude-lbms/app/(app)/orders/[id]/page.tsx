@@ -14,6 +14,8 @@ import { NameImport } from "@/components/name-import";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
 import { CustomerDesigns, type OrderDesign } from "@/components/customer-designs";
 import { OrderLogos, type LogoSlot } from "@/components/order-logos";
+import { OrderSizeChart } from "@/components/order-size-chart";
+import { matchJenis } from "@/lib/jenis";
 import { OrderItemsEditor } from "@/components/order-items-editor";
 import { OrderHeaderEditor } from "@/components/order-header-editor";
 import { CostForm, type CostRow } from "@/components/cost-form";
@@ -100,6 +102,23 @@ export default async function OrderDetailPage({ params }: { params: { id: string
     const r = logoBySlot.get(slot);
     return { slot, path: r?.path ?? null, keterangan: r?.keterangan ?? null, signedUrl: r?.path ? logoUrlByPath.get(r.path) ?? null : null };
   });
+
+  // ===== SIZE CHART: override order (toleran) + pustaka sesuai jenis produk =====
+  const autoJenis = matchJenis(its[0]?.product_name);
+  const { data: scOrder } = await supabase.from("orders").select("size_chart_path, size_chart_note").eq("id", params.id).maybeSingle();
+  const overridePath = (scOrder as any)?.size_chart_path ?? null;
+  const overrideNote = (scOrder as any)?.size_chart_note ?? null;
+  let libChart: { path: string | null; keterangan: string | null } | null = null;
+  if (autoJenis) {
+    const { data: lc } = await supabase.from("size_charts").select("path, keterangan").eq("jenis", autoJenis).maybeSingle();
+    if (lc) libChart = lc as any;
+  }
+  const scPaths = [overridePath, libChart?.path].filter((p): p is string => !!p);
+  const scUrl = new Map<string, string | null>();
+  if (scPaths.length) {
+    const { data: signedSC } = await supabase.storage.from("designs").createSignedUrls(scPaths, 3600);
+    (signedSC ?? []).forEach((s) => scUrl.set(s.path as string, s.signedUrl));
+  }
 
   const paid = pays.reduce((a, p) => a + Number(p.amount ?? 0), 0);
   const sisa = Number(o.total ?? 0) - paid;
@@ -336,6 +355,19 @@ export default async function OrderDetailPage({ params }: { params: { id: string
 
         <div className="mt-4">
           <OrderLogos orderId={o.id} logos={logos} canManage={canManage} />
+        </div>
+
+        <div className="mt-4">
+          <OrderSizeChart
+            orderId={o.id}
+            autoJenis={autoJenis}
+            autoUrl={libChart?.path ? scUrl.get(libChart.path) ?? null : null}
+            autoKet={libChart?.keterangan ?? null}
+            overridePath={overridePath}
+            overrideUrl={overridePath ? scUrl.get(overridePath) ?? null : null}
+            overrideNote={overrideNote}
+            canManage={canManage}
+          />
         </div>
 
         <div className="mt-4">
