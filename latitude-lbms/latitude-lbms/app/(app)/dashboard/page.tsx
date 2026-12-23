@@ -190,7 +190,7 @@ export default async function DashboardPage() {
                 <span className="text-[12.5px] text-ink-2"><b className="text-ink">{rp(bulanIni)}</b> / {rp(company.target_bulanan)} <b className={pct >= 100 ? "text-[#167a42]" : "text-teal-2"}>({pct}%)</b></span>
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--track)]">
-                <div className={"h-full rounded-full " + (pct >= 100 ? "bg-[#167a42]" : "bg-teal")} style={{ width: `${pct}%` }} />
+                <div className={"bar-fill h-full rounded-full " + (pct >= 100 ? "bg-[#167a42]" : "bg-teal")} style={{ width: `${pct}%` }} />
               </div>
               <p className="mt-2 text-[11.5px] text-ink-3">{pct >= 100 ? "🎉 Target tercapai! Mantap." : `Kurang ${rp(company.target_bulanan - bulanIni)} lagi untuk capai target.`}</p>
             </div>

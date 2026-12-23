@@ -89,7 +89,7 @@ export function ProductionKanban({ jobs, canManage }: { jobs: KanbanJob[]; canMa
                   {j.current_stage && <div className="mt-1 text-[11px] text-ink-3">🧵 {j.current_stage}</div>}
                   <div className="mt-1.5 flex items-center gap-1.5">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--track)]">
-                      <div className="h-full rounded-full bg-teal" style={{ width: `${j.progress_pct}%` }} />
+                      <div className="bar-fill h-full rounded-full bg-teal" style={{ width: `${j.progress_pct}%` }} />
                     </div>
                     <span className="text-[10px] font-bold text-ink-3">{j.progress_pct}%</span>
                   </div>

@@ -12,7 +12,7 @@ export function NotifBell({ count }: { count: number }) {
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
       {count > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#cf3b43] px-1 text-[10px] font-bold text-white">
+        <span className="notif-badge absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#cf3b43] px-1 text-[10px] font-bold text-white">
           {count > 99 ? "99+" : count}
         </span>
       )}

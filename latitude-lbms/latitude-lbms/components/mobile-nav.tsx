@@ -27,8 +27,8 @@ export function MobileNav({ items }: { items: NavItem[] }) {
 
       {open && (
         <div className="fixed inset-0 z-[60] md:hidden">
-          <div className="absolute inset-0 bg-black/55" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[262px] flex-col bg-navy text-[#cdd7e6] shadow-2xl">
+          <div className="modal-overlay absolute inset-0 bg-black/55" onClick={() => setOpen(false)} />
+          <aside className="drawer-pop absolute inset-y-0 left-0 flex w-[262px] flex-col bg-navy text-[#cdd7e6] shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-[18px] py-4">
               <div className="flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

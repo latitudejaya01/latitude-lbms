@@ -97,17 +97,35 @@ h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: .2px; }
 @keyframes areaIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-.card { animation: fadeUp .5s cubic-bezier(.2,.7,.2,1) both; transition: border-color .2s ease, background-color .2s ease; }
-.card:hover { border-color: var(--border-strong); }
-.btn, .btn-teal, .btn-primary { transition: transform .12s ease, background-color .15s ease, border-color .15s ease; }
+.card { animation: fadeUp .5s cubic-bezier(.2,.7,.2,1) both; transition: transform .22s cubic-bezier(.2,.7,.2,1), box-shadow .22s ease, border-color .2s ease, background-color .2s ease; }
+.card:hover { border-color: var(--border-strong); transform: translateY(-2px); box-shadow: 0 10px 28px -12px rgba(8,16,30,.28); }
+.btn, .btn-teal, .btn-primary { transition: transform .12s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.btn:hover, .btn-teal:hover, .btn-primary:hover { transform: translateY(-1px); }
 .btn:active, .btn-teal:active, .btn-primary:active { transform: scale(.97); }
+
+/* Transisi halus untuk link, baris tabel, item nav */
+a, tr, .label, input, select, textarea { transition: color .15s ease, background-color .15s ease, border-color .15s ease; }
+
+/* Entrance & interaksi */
+@keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideInLeft { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes softPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes spinner { to { transform: rotate(360deg); } }
+
+.modal-overlay { animation: fadeIn .18s ease both; }
+.modal-pop { animation: popIn .24s cubic-bezier(.2,.7,.2,1) both; }
+.drawer-pop { animation: slideInLeft .26s cubic-bezier(.2,.7,.2,1) both; }
+.notif-badge { animation: softPulse 1.9s ease-in-out infinite; }
 .chart-line { stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: drawLine 1.5s cubic-bezier(.3,.8,.3,1) .15s forwards; }
 .chart-area { opacity: 0; animation: areaIn .9s ease .55s forwards; }
 .chart-dot { opacity: 0; animation: areaIn .4s ease forwards; }
 .bar-fill { transform-origin: left center; animation: barGrow .8s cubic-bezier(.2,.7,.2,1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .chart-line, .chart-area, .chart-dot, .bar-fill { animation: none !important; }
+  .card, .chart-line, .chart-area, .chart-dot, .bar-fill,
+  .modal-overlay, .modal-pop, .drawer-pop, .notif-badge { animation: none !important; }
+  .card:hover, .btn:hover, .btn-teal:hover, .btn-primary:hover { transform: none !important; }
   .chart-line { stroke-dashoffset: 0 !important; }
   .chart-area, .chart-dot { opacity: 1 !important; }
 }
