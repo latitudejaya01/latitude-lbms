@@ -3,7 +3,9 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { ReportWorkbook, type Sheet } from "@/components/report-workbook";
+import { ReportHtml, type ReportData } from "@/components/report-html";
 import { BarList } from "@/components/charts";
+import { getCompany } from "@/lib/company";
 import { rp, rpc } from "@/lib/format";
 import { DELIVERED } from "@/lib/types";
 
@@ -17,6 +19,7 @@ export default async function ReportsPage() {
   const profile = await requireProfile();
   if (profile.role !== "owner") redirect("/dashboard");
   const supabase = createClient();
+  const company = await getCompany();
 
   const [{ data: orders }, { data: items }, { data: customers }, { data: payments }, { data: expenses }, { data: jobs }, { count: komplainCount }] =
     await Promise.all([
@@ -134,6 +137,20 @@ export default async function ReportsPage() {
     { name: "Catatan Order", title: "Catatan & Komplain", columns: [{ key: "kind", label: "Jenis" }, { key: "body", label: "Isi" }, { key: "status", label: "Status" }, { key: "tgl", label: "Tanggal" }], rows: flat((notes ?? []) as any[], (n) => ({ kind: n.kind, body: n.body, status: n.status, tgl: n.created_at })) },
   ];
 
+  // ===== DATA LAPORAN HTML PROFESIONAL =====
+  const reportData: ReportData = {
+    company: company.nama || "Latitude Project",
+    instagram: company.instagram || "",
+    email: company.email || "",
+    months: months.map((m) => ({ label: m.label, omzet: m.omzet, masuk: m.masuk, keluar: m.keluar, laba: m.laba })),
+    years: years.map((y) => ({ tahun: y.tahun, omzet: y.omzet, masuk: y.masuk, keluar: y.keluar, laba: y.laba })),
+    produk: produk.map((p) => ({ produk: p.produk, qty: p.qty, omzet: p.omzet })),
+    topCust: topCust.map((c) => ({ nama: c.nama, instansi: c.instansi, status: c.status, order: c.order, belanja: c.belanja })),
+    statusCount,
+    kpi: { totalOmzet, aov, repeatRate, konversi, pipeline, totalCustomer: C.length, totalOrder: O.length, busiest: busiest && busiest.omzet > 0 ? busiest.label : "" },
+    insights,
+  };
+
   const kpi = (label: string, val: string, tone = "text-ink") => (
     <div className="card p-[16px]"><div className="text-[11.5px] font-bold text-ink-2">{label}</div><div className={"mt-1.5 text-[18px] font-extrabold " + tone}>{val}</div></div>
   );
@@ -148,6 +165,7 @@ export default async function ReportsPage() {
             <p className="text-[13px] text-ink-2">Semua dihitung dari data asli — per bulan & per tahun. Unduh semuanya dalam satu file Excel (banyak sheet).</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <ReportHtml data={reportData} filename="laporan-latitude" />
             <ReportWorkbook sheets={sheets} filename="analisis-latitude-{date}.xlsx" />
             <ReportWorkbook sheets={backupSheets} filename="backup-latitude-{date}.xlsx" label="⬇ Backup Semua Data" />
           </div>

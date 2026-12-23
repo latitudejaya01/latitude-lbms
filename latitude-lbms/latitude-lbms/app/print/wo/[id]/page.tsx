@@ -50,12 +50,16 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, work_order_no, status, order_date, deadline, total, notes, design_url, design_version, design_note, spec_note, alamat_kirim, metode_kirim, admin_marketing, customers(instansi, nama_pic, whatsapp, lokasi)"
+      "id, work_order_no, status, order_date, deadline, total, notes, design_url, design_version, design_note, spec_note, customers(instansi, nama_pic, whatsapp, lokasi)"
     )
     .eq("id", params.id)
     .single();
   if (!order) notFound();
   const o = order as unknown as Order;
+
+  // Kolom tambahan (migrasi 0013) diambil terpisah & toleran — kalau belum ada, halaman tetap jalan
+  const { data: ex } = await supabase.from("orders").select("alamat_kirim, metode_kirim, admin_marketing").eq("id", params.id).maybeSingle();
+  if (ex) { o.alamat_kirim = ex.alamat_kirim; o.metode_kirim = ex.metode_kirim; o.admin_marketing = ex.admin_marketing; }
 
   const [{ data: items }, { data: names }, { data: logoRows }] = await Promise.all([
     supabase.from("order_items").select("id, order_id, product_name, material_name, qty, unit_price, line_total").eq("order_id", o.id),
