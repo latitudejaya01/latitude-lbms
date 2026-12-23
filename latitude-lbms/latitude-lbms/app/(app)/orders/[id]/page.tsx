@@ -15,6 +15,7 @@ import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-phot
 import { CustomerDesigns, type OrderDesign } from "@/components/customer-designs";
 import { OrderLogos, type LogoSlot } from "@/components/order-logos";
 import { OrderSizeChart } from "@/components/order-size-chart";
+import { OrderVendor } from "@/components/order-vendor";
 import { matchJenis } from "@/lib/jenis";
 import { OrderItemsEditor } from "@/components/order-items-editor";
 import { OrderHeaderEditor } from "@/components/order-header-editor";
@@ -113,6 +114,14 @@ export default async function OrderDetailPage({ params }: { params: { id: string
     const { data: lc } = await supabase.from("size_charts").select("path, keterangan").eq("jenis", autoJenis).maybeSingle();
     if (lc) libChart = lc as any;
   }
+  // Vendor (toleran: kolom/tabel baru 0017)
+  const [{ data: vlist }, { data: vOrder }] = await Promise.all([
+    supabase.from("vendors").select("id, nama").eq("aktif", true).order("nama"),
+    supabase.from("orders").select("vendor_id").eq("id", params.id).maybeSingle(),
+  ]);
+  const vendorsList = (vlist ?? []) as { id: string; nama: string }[];
+  const orderVendorId = (vOrder as any)?.vendor_id ?? null;
+
   const scPaths = [overridePath, libChart?.path].filter((p): p is string => !!p);
   const scUrl = new Map<string, string | null>();
   if (scPaths.length) {
@@ -316,6 +325,10 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               })}
             </ol>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <OrderVendor orderId={o.id} vendorId={orderVendorId} vendors={vendorsList} canManage={canManage} />
         </div>
 
         <div className="mt-4">

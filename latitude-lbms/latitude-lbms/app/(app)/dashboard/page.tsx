@@ -28,6 +28,15 @@ export default async function DashboardPage() {
   const rows = (orders ?? []) as unknown as Order[];
   const komplainOpen = (komplain ?? []) as any[];
 
+  // Alert stok bahan menipis
+  const [{ data: materials }, { data: inv }] = await Promise.all([
+    supabase.from("materials").select("id, nama"),
+    supabase.from("inventory").select("material_id, qty_on_hand, min_stock"),
+  ]);
+  const invMap = new Map<string, { qty: number; min: number }>();
+  for (const i of inv ?? []) invMap.set((i as any).material_id, { qty: Number((i as any).qty_on_hand), min: Number((i as any).min_stock) });
+  const lowStock = (materials ?? []).filter((m: any) => { const i = invMap.get(m.id); return i && i.qty < i.min; }).map((m: any) => m.nama as string);
+
   const omzet = rows.reduce((a, o) => a + Number(o.total ?? 0), 0);
   const pendapatanDiakui = rows.filter((o) => DELIVERED.includes(o.status)).reduce((a, o) => a + Number(o.total ?? 0), 0);
   const aktif = rows.filter((o) => !DELIVERED.includes(o.status) && o.status !== "inquiry" && o.status !== "konsultasi").length;
@@ -297,6 +306,12 @@ export default async function DashboardPage() {
             </table>
           </div>
         </div>
+
+        {lowStock.length > 0 && (
+          <div className="mt-5 rounded-xl border border-[#f3c7cb] bg-[#fdecee] px-4 py-3 text-[13px] text-[#a5292f]">
+            <b>{lowStock.length} bahan menipis</b> di bawah stok minimum: {lowStock.join(", ")}. <a href="/inventory" className="font-bold underline">Cek Inventory →</a>
+          </div>
+        )}
 
         {isOwner && (
           <div className="mt-5">

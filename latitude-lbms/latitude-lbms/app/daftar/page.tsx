@@ -8,7 +8,20 @@ const BAHAN = ["Cotton Combed 24s", "Cotton Combed 30s", "American Drill", "Naga
 const KIRIM = ["Ambil di tempat (Depok)", "Kirim via ekspedisi (JNE/J&T/dll)", "COD / antar (area tertentu)", "Belum tahu"];
 const SUMBER = ["Instagram", "TikTok", "WhatsApp / Broadcast", "Teman / rekomendasi", "Google / pencarian", "Kampus / organisasi", "Pernah pesan sebelumnya", "Lainnya"];
 const BUCKET = "designs";
-const ACCEPT = "image/*,.pdf,.ai,.cdr,.eps,.svg,.psd,.zip,.rar";
+const ACCEPT = "image/*,.pdf,.ai,.cdr,.eps,.svg,.psd,.zip,.rar,.xlsx,.xls,.csv";
+
+// Template Excel data ukuran/nama — dibuat di sisi browser (tanpa server).
+async function unduhTemplate(jenis: "jersey" | "nonjersey") {
+  const XLSX = await import("xlsx");
+  const isJ = jenis === "jersey";
+  const header = isJ ? ["No", "Nama Punggung", "No Punggung", "Ukuran", "Catatan"] : ["No", "Nama Patch", "Ukuran", "Catatan"];
+  const contoh = isJ ? [1, "Zhafran", 10, "L", "lengan panjang"] : [1, "Zhafran", "XL", "-"];
+  const ws = XLSX.utils.aoa_to_sheet([header, contoh]);
+  ws["!cols"] = header.map(() => ({ wch: 16 }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, isJ ? "Jersey" : "Non-Jersey");
+  XLSX.writeFile(wb, `Template Ukuran ${isJ ? "Jersey" : "Non-Jersey"} - Latitude.xlsx`);
+}
 
 const rupiah = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
 function safeName(name: string) {
@@ -27,6 +40,7 @@ export default function DaftarCustomerPage() {
   const [kirim, setKirim] = useState("");
   const [desain, setDesain] = useState("");
   const [catatan, setCatatan] = useState("");
+  const [marketing, setMarketing] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -81,7 +95,8 @@ export default function DaftarCustomerPage() {
     const { data, error } = await supabase.rpc("submit_public_order", {
       p_nama: nama, p_instansi: instansi, p_whatsapp: wa, p_sumber: sumber,
       p_produk: produk, p_qty: qty, p_harga: price,
-      p_bahan: bahan, p_kirim: kirim, p_desain: desain, p_catatan: catatan,
+      p_bahan: bahan, p_kirim: kirim, p_desain: desain,
+      p_catatan: [marketing.trim() ? `Admin/Marketing: ${marketing.trim()}` : "", catatan.trim()].filter(Boolean).join("\n"),
     });
     const row = Array.isArray(data) ? data[0] : data;
     const orderId: string | undefined = row?.order_id;
@@ -189,6 +204,21 @@ export default function DaftarCustomerPage() {
 
           <TextArea label="Informasi Desain" value={desain} onChange={setDesain} placeholder="Posisi logo (dada kiri/punggung), warna, nama/nomor punggung, teknik (sablon/bordir), dll." />
           <TextArea label="Catatan Tambahan" value={catatan} onChange={setCatatan} placeholder="Deadline, request khusus, dll. (opsional)" />
+
+          <Field label="Dilayani oleh admin / marketing" value={marketing} onChange={setMarketing} placeholder="Nama admin yang menghubungimu (opsional)" />
+
+          {/* Template Excel data ukuran & nama */}
+          <div className="mb-3.5">
+            <label className="mb-1 block text-[12.5px] font-bold text-[#2d3748]">Data Ukuran &amp; Nama (template Excel)</label>
+            <div className="rounded-xl border border-[#e2e6ec] bg-[#f8fafc] p-3">
+              <p className="mb-2 text-[12px] text-[#4a5568]">Unduh template sesuai produkmu, isi data ukuran/nama tiap orang, lalu unggah kembali di bagian upload di bawah.</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => unduhTemplate("jersey")} className="rounded-lg bg-[#13213a] px-3 py-2 text-[12px] font-bold text-white">⬇ Template Jersey (ada No Punggung)</button>
+                <button type="button" onClick={() => unduhTemplate("nonjersey")} className="rounded-lg bg-[#13213a] px-3 py-2 text-[12px] font-bold text-white">⬇ Template Non-Jersey (Nama Patch)</button>
+              </div>
+              <p className="mt-2 text-[11px] text-[#8a97ab]">Jersey: No · Nama Punggung · No Punggung · Ukuran · Catatan. Non-Jersey: No · Nama Patch · Ukuran · Catatan.</p>
+            </div>
+          </div>
 
           {/* Upload mentahan logo & desain */}
           <div className="mb-3.5">

@@ -54,14 +54,17 @@ export async function addExpense(formData: FormData) {
   const kategori = String(formData.get("kategori") || "");
   if (!amount || !kategori) return { error: "Kategori & nominal wajib diisi." };
 
-  const { error } = await supabase.from("expenses").insert({
+  const bukti = String(formData.get("bukti_path") || "").trim() || null;
+  const { data: ins, error } = await supabase.from("expenses").insert({
     kategori,
     description: String(formData.get("description") || "") || "-",
     amount,
     method: String(formData.get("method") || "transfer"),
     expense_date: String(formData.get("expense_date") || new Date().toISOString().slice(0, 10)),
-  });
+  }).select("id").single();
   if (error) return { error: error.message };
+  // Lampirkan bukti bila ada (toleran: diabaikan kalau kolom belum ada / migrasi 0017 belum jalan)
+  if (bukti && ins?.id) await supabase.from("expenses").update({ bukti_path: bukti }).eq("id", ins.id);
   await logActivity("buat", "pengeluaran", `Rp ${amount.toLocaleString("id-ID")}`);
   revalidatePath("/finance");
   revalidatePath("/dashboard");

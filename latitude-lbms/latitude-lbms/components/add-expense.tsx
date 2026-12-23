@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { addExpense } from "@/app/(app)/finance/actions";
 import { EXPENSE_CATEGORIES } from "@/lib/types";
+
+function safeName(n: string) { return n.replace(/[^\w.\-]+/g, "_").slice(-50); }
 
 export function AddExpense() {
   const router = useRouter();
@@ -11,25 +14,30 @@ export function AddExpense() {
   const [kategori, setKategori] = useState(EXPENSE_CATEGORIES[0].label);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const tipe = EXPENSE_CATEGORIES.find((c) => c.label === kategori)?.tipe ?? "Opex";
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    // Kirim KODE enum yang valid ke database (bukan label), agar tidak error.
     const found = EXPENSE_CATEGORIES.find((c) => c.label === kategori);
     fd.set("kategori", found?.cat ?? "lainnya");
-    // Simpan label kategori ke keterangan bila keterangan dikosongkan.
     if (!String(fd.get("description") || "").trim()) fd.set("description", kategori);
+    const file = fileRef.current?.files?.[0] ?? null;
     setErr(null);
     start(async () => {
+      // Upload foto bukti dulu (kalau ada), lalu simpan path-nya
+      if (file) {
+        const supabase = createClient();
+        const path = `bukti/${Date.now()}-${safeName(file.name)}`;
+        const { error: upErr } = await supabase.storage.from("designs").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type || "application/octet-stream" });
+        if (upErr) { setErr("Gagal upload bukti: " + upErr.message); return; }
+        fd.set("bukti_path", path);
+      }
       const res = await addExpense(fd);
       if (res?.error) setErr(res.error);
-      else {
-        setOpen(false);
-        router.refresh();
-      }
+      else { setOpen(false); router.refresh(); }
     });
   }
 
@@ -70,6 +78,10 @@ export function AddExpense() {
               <div className="flex flex-col gap-1.5">
                 <label className="label">Tanggal</label>
                 <input name="expense_date" type="date" className="input" defaultValue={new Date().toISOString().slice(0, 10)} />
+              </div>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <label className="label">Foto Bukti / Nota <span className="text-ink-3">(opsional)</span></label>
+                <input ref={fileRef} type="file" accept="image/*,.pdf" className="block w-full cursor-pointer text-[12px] text-ink-2 file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-navy file:px-2.5 file:py-1.5 file:text-[12px] file:font-bold file:text-white" />
               </div>
             </div>
             {err && <div className="mx-5 rounded-[10px] bg-[#fbe7e8] px-3 py-2 text-[12.5px] font-semibold text-[#a5292f]">{err}</div>}

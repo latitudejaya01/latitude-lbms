@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { getFinance } from "@/lib/finance";
 import { Topbar } from "@/components/topbar";
 import { AddPayment } from "@/components/add-payment";
@@ -14,6 +15,22 @@ export default async function FinancePage() {
   if (profile.role !== "owner") redirect("/dashboard");
 
   const f = await getFinance();
+
+  // Bukti pengeluaran (toleran: kolom bukti_path baru ada di migrasi 0017)
+  const supabase = createClient();
+  const shownIds = f.expenses.slice(0, 20).map((e) => e.id);
+  const buktiById = new Map<string, string | null>();
+  if (shownIds.length) {
+    const { data: bk } = await supabase.from("expenses").select("id, bukti_path").in("id", shownIds);
+    const rows = (bk ?? []) as { id: string; bukti_path: string | null }[];
+    const paths = rows.map((r) => r.bukti_path).filter((p): p is string => !!p);
+    const sm = new Map<string, string | null>();
+    if (paths.length) {
+      const { data: sg } = await supabase.storage.from("designs").createSignedUrls(paths, 3600);
+      (sg ?? []).forEach((s) => sm.set(s.path as string, s.signedUrl));
+    }
+    for (const r of rows) if (r.bukti_path) buktiById.set(r.id, sm.get(r.bukti_path) ?? null);
+  }
   const orderOpts = f.orders.map((o) => ({ id: o.id, label: `${o.work_order_no} · ${rpc(o.total)}` }));
 
   const kpis = [
@@ -106,7 +123,7 @@ export default async function FinancePage() {
                 <tbody>
                   {f.expenses.slice(0, 20).map((e) => (
                     <tr key={e.id} className="border-t border-[var(--border)]">
-                      <td className="px-[14px] py-2.5">{e.description || e.kategori}</td>
+                      <td className="px-[14px] py-2.5">{e.description || e.kategori}{buktiById.get(e.id) && <a href={buktiById.get(e.id)!} target="_blank" rel="noreferrer" className="ml-2 text-[11px] font-bold text-teal-2 hover:underline">📎 bukti</a>}</td>
                       <td className="px-[14px] py-2.5 text-ink-3">{tgl(e.expense_date)}</td>
                       <td className="px-[14px] py-2.5 text-right font-bold text-[#cf3b43]">{rp(e.amount)}</td>
                       <td className="px-[14px] py-2.5 text-right"><DeleteFinanceButton id={e.id} kind="expense" /></td>
