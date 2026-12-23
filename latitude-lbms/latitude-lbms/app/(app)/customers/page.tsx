@@ -4,6 +4,7 @@ import { Topbar } from "@/components/topbar";
 import { AddCustomer } from "@/components/add-customer";
 import { CustomersTable, type CustomerRow } from "@/components/customers-table";
 import { ExportListButton } from "@/components/export-list-button";
+import { CopyLinkButton } from "@/components/copy-link-button";
 import type { Customer } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export default async function CustomersPage() {
             <p className="text-[13px] text-ink-2">Database pelanggan Latitude Project</p>
           </div>
           <div className="flex items-center gap-2">
+            <CopyLinkButton path="/daftar" label="🔗 Link Form Customer" />
             <ExportListButton
               rows={custRows.map((c) => ({
                 kode: c.customer_code,
