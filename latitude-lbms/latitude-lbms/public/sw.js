@@ -1,14 +1,18 @@
-// Service worker minimal untuk Latitude LBMS.
-// TIDAK meng-cache dan TIDAK mengganggu permintaan ke domain lain
-// (mis. font ikon / Google Fonts dari CDN). Hanya ada agar aplikasi bisa
-// dipasang ke layar HP. Aplikasi selalu memuat versi terbaru dari jaringan.
+// Service worker dinonaktifkan: menyebabkan masalah navigasi di PWA.
+// File ini sengaja kosong (tanpa handler fetch) dan akan membersihkan dirinya.
+// Aplikasi tetap bisa dipasang ke layar HP (lewat manifest) tanpa service worker.
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
-self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  // Lewatkan: permintaan ke domain lain (CDN font/ikon) & non-GET → biarkan
-  // browser menanganinya sendiri tanpa campur tangan service worker.
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
-  // Same-origin: teruskan ke jaringan apa adanya (tanpa cache).
-  event.respondWith(fetch(event.request).catch(() => Response.error()));
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      } catch (e) {}
+      await self.clients.claim();
+      const regs = await self.registration;
+      try { await self.registration.unregister(); } catch (e) {}
+    })()
+  );
 });
+// Tidak ada handler "fetch" → service worker tidak pernah mengganggu permintaan.
