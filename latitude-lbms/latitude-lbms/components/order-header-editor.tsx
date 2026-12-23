@@ -12,6 +12,7 @@ export function OrderHeaderEditor({
   metodeKirim,
   alamatKirim,
   adminMarketing,
+  notes,
   canManage,
 }: {
   orderId: string;
@@ -19,6 +20,7 @@ export function OrderHeaderEditor({
   metodeKirim: string | null;
   alamatKirim: string | null;
   adminMarketing: string | null;
+  notes: string | null;
   canManage: boolean;
 }) {
   const router = useRouter();
@@ -27,6 +29,7 @@ export function OrderHeaderEditor({
   const [metode, setMetode] = useState(metodeKirim ?? "");
   const [alamat, setAlamat] = useState(alamatKirim ?? "");
   const [admin, setAdmin] = useState(adminMarketing ?? "");
+  const [catatan, setCatatan] = useState(notes ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [okMsg, setOkMsg] = useState<string | null>(null);
@@ -42,6 +45,7 @@ export function OrderHeaderEditor({
     fd.set("metode_kirim", metode);
     fd.set("alamat_kirim", alamat);
     fd.set("admin_marketing", admin);
+    fd.set("notes", catatan);
     const res = await updateOrderHeader(orderId, fd);
     setBusy(false);
     if (res?.error) { setErr(res.error); return; }
@@ -67,6 +71,10 @@ export function OrderHeaderEditor({
           <div className="flex justify-between gap-3"><dt className="text-ink-3">Metode Kirim</dt><dd className="text-right font-semibold">{metodeKirim || "—"}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-ink-3">Admin / Marketing</dt><dd className="text-right font-semibold">{adminMarketing || "—"}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-ink-3">Alamat Kirim</dt><dd className="text-right font-semibold">{alamatKirim || "—"}</dd></div>
+          <div className="sm:col-span-2">
+            <dt className="text-ink-3">Catatan Pesanan (dari link)</dt>
+            <dd className="mt-0.5 whitespace-pre-line rounded-lg bg-[var(--subtle)] px-3 py-2 text-[12.5px]">{notes || "—"}</dd>
+          </div>
         </dl>
       ) : (
         <div className="mt-4 space-y-3.5">
@@ -94,6 +102,10 @@ export function OrderHeaderEditor({
           <div>
             <label className="mb-1 block text-[12.5px] font-bold text-ink-2">Alamat Pengiriman</label>
             <textarea value={alamat} onChange={(e) => setAlamat(e.target.value)} rows={2} placeholder="Alamat lengkap tujuan kirim (kosongkan kalau ambil di tempat)" className="input w-full !py-2 text-[13px]" />
+          </div>
+          <div>
+            <label className="mb-1 block text-[12.5px] font-bold text-ink-2">Catatan Pesanan (dari link)</label>
+            <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={4} placeholder="Ringkasan pesanan yang diisi customer dari link — bisa kamu edit/lengkapi." className="input w-full !py-2 text-[13px]" />
           </div>
 
           {err && <div className="rounded-[10px] bg-[#fbe7e8] px-3 py-2 text-[12.5px] font-semibold text-[#a5292f]">{err}</div>}

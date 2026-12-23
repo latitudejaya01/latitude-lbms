@@ -13,6 +13,7 @@ import { OrderNotes, type OrderNote } from "@/components/order-notes";
 import { NameImport } from "@/components/name-import";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
 import { CustomerDesigns, type OrderDesign } from "@/components/customer-designs";
+import { OrderLogos, type LogoSlot } from "@/components/order-logos";
 import { OrderItemsEditor } from "@/components/order-items-editor";
 import { OrderHeaderEditor } from "@/components/order-header-editor";
 import { CostForm, type CostRow } from "@/components/cost-form";
@@ -78,6 +79,24 @@ export default async function OrderDetailPage({ params }: { params: { id: string
     const urlByPathD = new Map((signedD ?? []).map((s) => [s.path as string, s.signedUrl]));
     designs = baseDesigns.map((d) => ({ ...d, signedUrl: urlByPathD.get(d.path) ?? null }));
   }
+
+  // 5 slot logo/penempatan desain + signed URL gambar
+  const { data: logoRows } = await supabase
+    .from("order_logos")
+    .select("slot, path, keterangan")
+    .eq("order_id", o.id);
+  const baseLogos = (logoRows ?? []) as { slot: number; path: string | null; keterangan: string | null }[];
+  const logoPaths = baseLogos.map((l) => l.path).filter((p): p is string => !!p);
+  const logoUrlByPath = new Map<string, string | null>();
+  if (logoPaths.length) {
+    const { data: signedL } = await supabase.storage.from("designs").createSignedUrls(logoPaths, 3600);
+    (signedL ?? []).forEach((s) => logoUrlByPath.set(s.path as string, s.signedUrl));
+  }
+  const logoBySlot = new Map(baseLogos.map((l) => [l.slot, l]));
+  const logos: LogoSlot[] = [1, 2, 3, 4, 5].map((slot) => {
+    const r = logoBySlot.get(slot);
+    return { slot, path: r?.path ?? null, keterangan: r?.keterangan ?? null, signedUrl: r?.path ? logoUrlByPath.get(r.path) ?? null : null };
+  });
 
   const paid = pays.reduce((a, p) => a + Number(p.amount ?? 0), 0);
   const sisa = Number(o.total ?? 0) - paid;
@@ -284,6 +303,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             metodeKirim={o.metode_kirim ?? null}
             alamatKirim={o.alamat_kirim ?? null}
             adminMarketing={o.admin_marketing ?? null}
+            notes={o.notes ?? null}
             canManage={canManage}
           />
         </div>
@@ -309,6 +329,10 @@ export default async function OrderDetailPage({ params }: { params: { id: string
 
         <div className="mt-4">
           <CustomerDesigns orderId={o.id} designs={designs} canManage={canManage} />
+        </div>
+
+        <div className="mt-4">
+          <OrderLogos orderId={o.id} logos={logos} canManage={canManage} />
         </div>
 
         <div className="mt-4">

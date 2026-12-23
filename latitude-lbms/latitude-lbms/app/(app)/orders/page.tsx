@@ -15,7 +15,7 @@ export default async function OrdersPage() {
   const [{ data: orders }, { data: customers }, { data: products }, { data: payments }] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, work_order_no, status, order_date, deadline, total, customers(instansi, nama_pic)")
+      .select("id, work_order_no, status, order_date, deadline, total, notes, customers(instansi, nama_pic)")
       .order("order_date", { ascending: false }),
     supabase.from("customers").select("id, instansi, nama_pic").order("created_at", { ascending: false }),
     supabase.from("products").select("id, nama, base_price").order("nama", { ascending: true }),
@@ -33,7 +33,9 @@ export default async function OrdersPage() {
     total: Number(o.total ?? 0),
     paid: paidByOrder.get(o.id) ?? 0,
     deadline: o.deadline ?? null,
-    customer: (o.customers?.instansi ?? o.customers?.nama_pic ?? "") as string,
+    nama: (o.customers?.nama_pic ?? "") as string,
+    instansi: (o.customers?.instansi ?? "") as string,
+    catatan: (o.notes ?? "") as string,
   }));
   const custOpts = (customers ?? []).map((c: any) => ({
     id: c.id as string,
@@ -58,7 +60,9 @@ export default async function OrdersPage() {
             <ExportListButton
               rows={orderRows.map((o) => ({
                 wo: o.work_order_no,
-                pelanggan: o.customer,
+                pelanggan: o.nama,
+                instansi: o.instansi,
+                catatan: o.catatan,
                 status: o.status,
                 bayar: o.paid >= o.total && o.total > 0 ? "Lunas" : o.paid > 0 ? "DP" : "Belum Bayar",
                 total: o.total,
@@ -68,6 +72,8 @@ export default async function OrdersPage() {
               columns={[
                 { key: "wo", label: "Work Order" },
                 { key: "pelanggan", label: "Pelanggan" },
+                { key: "instansi", label: "Instansi" },
+                { key: "catatan", label: "Catatan" },
                 { key: "status", label: "Status" },
                 { key: "bayar", label: "Status Bayar" },
                 { key: "total", label: "Total" },

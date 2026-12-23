@@ -1,9 +1,16 @@
 "use client";
 
-import { useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { deleteOrderDesign } from "@/app/(app)/orders/designs-actions";
+import { createClient } from "@/lib/supabase/client";
+import { deleteOrderDesign, addOrderDesign } from "@/app/(app)/orders/designs-actions";
 import { tgl } from "@/lib/format";
+
+const BUCKET = "designs";
+const ACCEPT = "image/*,.pdf,.ai,.cdr,.eps,.svg,.psd,.zip,.rar";
+function safeName(name: string) {
+  return name.replace(/[^\w.\-]+/g, "_").slice(-60);
+}
 
 export type OrderDesign = {
   id: string;
@@ -32,6 +39,10 @@ export function CustomerDesigns({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   function remove(d: OrderDesign) {
     if (!confirm("Hapus file mentahan ini? File aslinya juga akan terhapus.")) return;
@@ -41,6 +52,31 @@ export function CustomerDesigns({
     });
   }
 
+  async function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    setErr(null); setBusy(true);
+    const supabase = createClient();
+    let ok = 0;
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        setMsg(`Mengunggah ${i + 1}/${files.length}…`);
+        const path = `${orderId}/${Date.now()}-${i}-${safeName(f.name)}`;
+        const { error: upErr } = await supabase.storage
+          .from(BUCKET)
+          .upload(path, f, { cacheControl: "3600", upsert: false, contentType: f.type || "application/octet-stream" });
+        if (upErr) { setErr(`Gagal upload "${f.name}": ${upErr.message}`); continue; }
+        const res = await addOrderDesign(orderId, path, f.name);
+        if (res?.error) setErr(res.error); else ok++;
+      }
+    } finally {
+      setBusy(false); setMsg(null);
+      if (fileRef.current) fileRef.current.value = "";
+      if (ok > 0) router.refresh();
+    }
+  }
+
   return (
     <div className="card p-5">
       <div className="mb-1 flex items-center justify-between">
@@ -48,8 +84,27 @@ export function CustomerDesigns({
         <span className="text-[12px] text-ink-3">{designs.length} file</span>
       </div>
       <p className="mb-3 text-[12px] text-ink-3">
-        Logo &amp; file desain yang diunggah customer lewat form online. Tersimpan di folder order ini (resolusi penuh) &amp; bisa diunduh kapan saja.
+        Logo &amp; file desain dari customer (via form online). Kalau customer belum mengirim, admin bisa upload sendiri di sini.
       </p>
+
+      {canManage && (
+        <div className="mb-4 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--subtle)] p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileRef}
+              type="file"
+              accept={ACCEPT}
+              multiple
+              disabled={busy}
+              onChange={onFiles}
+              className="block w-full max-w-[340px] cursor-pointer text-[12px] text-ink-2 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-[12px] file:font-bold file:text-white hover:file:bg-navy-2 disabled:opacity-60"
+            />
+            {busy && <span className="text-[12px] font-semibold text-teal-2">{msg ?? "Mengunggah…"}</span>}
+          </div>
+          <p className="mt-1.5 text-[11px] text-ink-3">Upload mentahan atas nama admin (JPG, PNG, PDF, AI, CDR, EPS, SVG, PSD, ZIP, RAR). Jangan tutup halaman saat mengunggah.</p>
+          {err && <div className="mt-2 rounded-[10px] bg-[#fbe7e8] px-3 py-2 text-[12.5px] font-semibold text-[#a5292f]">{err}</div>}
+        </div>
+      )}
 
       {designs.length ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">

@@ -57,11 +57,26 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
   if (!order) notFound();
   const o = order as unknown as Order;
 
-  const [{ data: items }, { data: names }] = await Promise.all([
+  const [{ data: items }, { data: names }, { data: logoRows }] = await Promise.all([
     supabase.from("order_items").select("id, order_id, product_name, material_name, qty, unit_price, line_total").eq("order_id", o.id),
     supabase.from("order_name_list").select("no, nama, size, no_punggung, catatan").eq("order_id", o.id).order("no", { ascending: true }),
+    supabase.from("order_logos").select("slot, path, keterangan").eq("order_id", o.id),
   ]);
   const its = (items ?? []) as OrderItem[];
+
+  // 5 slot logo + signed URL
+  const baseLogos = (logoRows ?? []) as { slot: number; path: string | null; keterangan: string | null }[];
+  const logoPaths = baseLogos.map((l) => l.path).filter((p): p is string => !!p);
+  const logoUrl = new Map<string, string | null>();
+  if (logoPaths.length) {
+    const { data: signedL } = await supabase.storage.from("designs").createSignedUrls(logoPaths, 3600);
+    (signedL ?? []).forEach((s) => logoUrl.set(s.path as string, s.signedUrl));
+  }
+  const logoBySlot = new Map(baseLogos.map((l) => [l.slot, l]));
+  const logos = [1, 2, 3, 4, 5].map((slot) => {
+    const r = logoBySlot.get(slot);
+    return { slot, keterangan: r?.keterangan ?? "", url: r?.path ? logoUrl.get(r.path) ?? null : null };
+  });
   const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];
   const totalQty = nameRows.length || its.reduce((a, it) => a + Number(it.qty ?? 0), 0);
   const produkNama = its.map((i) => i.product_name).filter(Boolean).join(", ") || "-";
@@ -161,6 +176,26 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
             <b>Catatan Desain:</b> {o.design_note}
           </div>
         )}
+
+        {/* Logo & penempatan (5 slot) */}
+        <div className="mt-3 mb-1 text-[11.5px] font-bold text-ink-2">Logo &amp; Penempatan Desain</div>
+        <div className="grid grid-cols-5 gap-2">
+          {logos.map((lg) => (
+            <div key={lg.slot} className="rounded-lg border border-[#c7ced9] p-1.5">
+              <div className="mb-1 text-center text-[9.5px] font-extrabold text-ink-2">LOGO {lg.slot}</div>
+              <div className="flex h-[70px] items-center justify-center overflow-hidden rounded border border-[#e3e7ee] bg-[#fafbfc]">
+                {lg.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={lg.url} alt={`Logo ${lg.slot}`} className="h-full w-full object-contain" />
+                ) : (
+                  <span className="text-[8.5px] text-ink-3">—</span>
+                )}
+              </div>
+              <div className="mt-1 min-h-[34px] text-[8.5px] leading-tight text-ink-2">{lg.keterangan || "\u00A0"}</div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-1 text-[10px] italic text-ink-3">Tiap slot: gambar logo/artwork + keterangan posisi, teknik, ukuran, dan warna.</p>
 
         {/* 5. DATA UKURAN */}
         <SecTitle>5. DATA UKURAN</SecTitle>

@@ -12,7 +12,9 @@ export type OrderRow = {
   total: number;
   paid: number;
   deadline: string | null;
-  customer: string;
+  nama: string;
+  instansi: string;
+  catatan: string;
 };
 
 function bayarStatus(total: number, paid: number): { key: string; label: string; cls: string } {
@@ -52,7 +54,7 @@ export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; show
       if (!needle) return true;
       return (
         o.work_order_no.toLowerCase().includes(needle) ||
-        (o.customer || "").toLowerCase().includes(needle)
+        (o.nama + " " + o.instansi + " " + o.catatan).toLowerCase().includes(needle)
       );
     });
   }, [rows, q, status, bayar]);
@@ -90,6 +92,7 @@ export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; show
             <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
               <th className="px-[14px] py-3">Work Order</th>
               <th className="px-[14px] py-3">Pelanggan</th>
+              <th className="px-[14px] py-3">Catatan</th>
               <th className="px-[14px] py-3">Status</th>
               <th className="px-[14px] py-3">Bayar</th>
               {showTotal && <th className="px-[14px] py-3 text-right">Total</th>}
@@ -104,7 +107,13 @@ export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; show
                 <td className="px-[14px] py-3 font-bold">
                   <Link href={`/orders/${o.id}`} className="text-teal-2 hover:underline">{o.work_order_no}</Link>
                 </td>
-                <td className="px-[14px] py-3">{o.customer || "-"}</td>
+                <td className="px-[14px] py-3">
+                  <div className="font-semibold">{o.nama || "-"}</div>
+                  {o.instansi && <div className="text-[11.5px] text-ink-3">{o.instansi}</div>}
+                </td>
+                <td className="px-[14px] py-3 text-[12px] text-ink-2">
+                  {o.catatan ? <span className="line-clamp-2 max-w-[260px] whitespace-pre-line" title={o.catatan}>{o.catatan}</span> : <span className="text-ink-3">-</span>}
+                </td>
                 <td className="px-[14px] py-3">{o.status}</td>
                 <td className="px-[14px] py-3"><span className={"badge " + bs.cls}>{bs.label}</span></td>
                 {showTotal && <td className="px-[14px] py-3 text-right font-bold">{rp(o.total)}</td>}
@@ -113,7 +122,7 @@ export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; show
             );})}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={showTotal ? 6 : 5} className="px-[14px] py-10 text-center text-ink-3">
+                <td colSpan={showTotal ? 7 : 6} className="px-[14px] py-10 text-center text-ink-3">
                   {rows.length === 0 ? "Belum ada order. Klik “Order Baru”." : "Tidak ada order yang cocok dengan pencarian."}
                 </td>
               </tr>

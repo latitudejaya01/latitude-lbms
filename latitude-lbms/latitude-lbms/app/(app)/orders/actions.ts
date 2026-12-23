@@ -132,9 +132,10 @@ export async function updateOrderHeader(orderId: string, formData: FormData) {
   const metode_kirim = String(formData.get("metode_kirim") || "").trim() || null;
   const alamat_kirim = String(formData.get("alamat_kirim") || "").trim() || null;
   const admin_marketing = String(formData.get("admin_marketing") || "").trim() || null;
+  const notes = String(formData.get("notes") || "").trim() || null;
   const { error } = await supabase
     .from("orders")
-    .update({ deadline, metode_kirim, alamat_kirim, admin_marketing })
+    .update({ deadline, metode_kirim, alamat_kirim, admin_marketing, notes })
     .eq("id", orderId);
   if (error) return { error: error.message };
   await logActivity("ubah", "order", "Ubah header WO (deadline/kirim/admin)");
