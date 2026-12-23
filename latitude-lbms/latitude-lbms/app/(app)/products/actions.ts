@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { clearMemo } from "@/lib/cache";
 
 export async function addProduct(formData: FormData) {
   const me = await requireProfile();
@@ -16,6 +17,7 @@ export async function addProduct(formData: FormData) {
   const supabase = createClient();
   const { error } = await supabase.from("products").insert({ nama, kategori, base_price, sku });
   if (error) return { error: error.message };
+  clearMemo("active-products");
   revalidatePath("/products");
   return { ok: true };
 }
@@ -26,6 +28,7 @@ export async function deleteProduct(id: string) {
   const supabase = createClient();
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) return { error: error.message };
+  clearMemo("active-products");
   revalidatePath("/products");
   return { ok: true };
 }

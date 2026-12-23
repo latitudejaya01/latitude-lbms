@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { memo } from "@/lib/cache";
 
 export type Company = {
   nama: string;
@@ -33,6 +34,11 @@ const FALLBACK: Company = {
 };
 
 export async function getCompany(): Promise<Company> {
+  // Pengaturan perusahaan sama untuk semua user & jarang berubah → cache 60 detik.
+  return memo("company-settings", 60_000, _getCompany);
+}
+
+async function _getCompany(): Promise<Company> {
   try {
     const supabase = createClient();
     const { data } = await supabase

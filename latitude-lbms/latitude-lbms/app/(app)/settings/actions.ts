@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { clearMemo } from "@/lib/cache";
 
 export async function saveCompany(formData: FormData) {
   const profile = await requireProfile();
@@ -35,6 +36,7 @@ export async function saveCompany(formData: FormData) {
     .eq("id", 1);
 
   if (error) return { error: error.message };
+  clearMemo("company-settings");
   revalidatePath("/settings");
   revalidatePath("/print/wo", "layout");
   revalidatePath("/print/invoice", "layout");

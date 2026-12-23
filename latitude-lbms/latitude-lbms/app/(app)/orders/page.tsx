@@ -4,6 +4,7 @@ import { Topbar } from "@/components/topbar";
 import { AddOrder } from "@/components/add-order";
 import { OrdersTable, type OrderRow } from "@/components/orders-table";
 import { ExportListButton } from "@/components/export-list-button";
+import { getActiveProducts } from "@/lib/catalog";
 import { type Order } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -12,13 +13,13 @@ export default async function OrdersPage() {
   const profile = await requireProfile();
   const supabase = createClient();
 
-  const [{ data: orders }, { data: customers }, { data: products }, { data: payments }] = await Promise.all([
+  const [{ data: orders }, { data: customers }, products, { data: payments }] = await Promise.all([
     supabase
       .from("orders")
       .select("id, work_order_no, status, order_date, deadline, total, notes, customers(instansi, nama_pic)")
       .order("order_date", { ascending: false }),
     supabase.from("customers").select("id, instansi, nama_pic").order("created_at", { ascending: false }),
-    supabase.from("products").select("id, nama, base_price").order("nama", { ascending: true }),
+    getActiveProducts(),
     supabase.from("payments").select("order_id, amount"),
   ]);
 

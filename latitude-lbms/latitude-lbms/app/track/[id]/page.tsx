@@ -1,11 +1,12 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { rp, tgl } from "@/lib/format";
 import { PIPELINE, DELIVERED } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
+// ISR: halaman status publik di-cache ~30 detik (gratis, cepat; status telat maks 30 dtk).
+export const revalidate = 30;
 
 export default async function TrackPage({ params }: { params: { id: string } }) {
-  const supabase = createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase.rpc("get_public_order_status", { p_id: params.id });
   const row = (Array.isArray(data) ? data[0] : null) as any;
 
