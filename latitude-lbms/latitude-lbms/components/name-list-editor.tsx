@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveNameList } from "@/app/(app)/orders/actions";
+import { tidyNameList } from "@/app/(app)/orders/namelist-actions";
 import { normalizeSize, sortSizes, sortRowsBySize } from "@/lib/sizes";
 
 type Row = { no: number | null; nama: string; size: string | null; no_punggung?: string | null; catatan?: string | null };
@@ -43,9 +44,21 @@ export function NameListEditor({ orderId, rows: rawRows, canManage }: { orderId:
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-[14px] font-extrabold">Data Ukuran & Daftar Nama ({total})</h3>
         {canManage && (
-          <button className="btn !py-1.5 text-[12.5px]" onClick={() => setOpen((v) => !v)}>
-            {open ? "Tutup editor" : "Edit daftar"}
-          </button>
+          <div className="flex gap-2">
+            {total > 1 && (
+              <button
+                className="btn !py-1.5 text-[12.5px] disabled:opacity-60"
+                disabled={pending}
+                onClick={() => start(async () => { await tidyNameList(orderId); router.refresh(); })}
+                title="Urutkan ulang dari ukuran terkecil ke terbesar & nomori ulang"
+              >
+                {pending ? "Merapikan…" : "↕ Rapikan sekarang"}
+              </button>
+            )}
+            <button className="btn btn-teal !py-1.5 text-[12.5px]" onClick={() => setOpen((v) => !v)}>
+              {open ? "Tutup editor" : "Edit daftar"}
+            </button>
+          </div>
         )}
       </div>
 
@@ -63,7 +76,7 @@ export function NameListEditor({ orderId, rows: rawRows, canManage }: { orderId:
       {open && (
         <div className="mb-3">
           <p className="mb-1.5 text-[12px] text-ink-3">
-            Satu nama per baris. Format: <code>Nama XL</code> atau <code>Nama, XL</code> (size: XS/S/M/L/XL/XXL/XXXL).
+            Satu nama per baris. Format: <code>Nama XL</code> atau <code>Nama, XL</code>. Ukuran bebas (XL, 2xl, Medium, Kecil, All Size, 30…) — sistem merapikan &amp; mengurutkan otomatis saat disimpan.
           </p>
           <textarea
             className="input min-h-[160px] font-mono text-[12px]"
