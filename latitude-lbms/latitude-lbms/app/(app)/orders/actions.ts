@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { logActivity } from "@/lib/activity";
 import { PIPELINE } from "@/lib/types";
 
 type OrderItemInput = { product: string; qty: number; harga: number };
@@ -66,6 +67,7 @@ export async function addOrder(formData: FormData) {
     line_total: it.qty * it.harga,
   }));
   await supabase.from("order_items").insert(rows);
+  await logActivity("buat", "order", `${order.work_order_no} — ${clean.length} item, total ${total.toLocaleString("id-ID")}`);
 
   revalidatePath("/orders");
   revalidatePath("/dashboard");
@@ -111,6 +113,19 @@ export async function deleteOrderCost(expenseId: string, orderId: string) {
   if (error) return { error: error.message };
   revalidatePath(`/orders/${orderId}`);
   revalidatePath("/finance");
+  return { ok: true };
+}
+
+export async function updateInvoiceTerms(orderId: string, formData: FormData) {
+  const supabase = createClient();
+  const discount = Math.max(0, Number(formData.get("discount") || 0));
+  const tax_percent = Math.max(0, Number(formData.get("tax_percent") || 0));
+  const due_date = String(formData.get("due_date") || "") || null;
+  const { error } = await supabase.from("orders").update({ discount, tax_percent, due_date }).eq("id", orderId);
+  if (error) return { error: error.message };
+  await logActivity("ubah", "order", "Ubah diskon/PPN/jatuh tempo invoice");
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/dashboard");
   return { ok: true };
 }
 
@@ -218,6 +233,7 @@ export async function saveDesign(
 
 export async function deleteOrder(orderId: string) {
   const supabase = createClient();
+  const { data: ord } = await supabase.from("orders").select("work_order_no").eq("id", orderId).single();
   // Pembayaran terkunci di database (on delete restrict) → hapus dulu,
   // sisanya (invoice, piutang, item, job, dsb.) terhapus otomatis (cascade).
   const { error: payErr } = await supabase.from("payments").delete().eq("order_id", orderId);
@@ -230,6 +246,7 @@ export async function deleteOrder(orderId: string) {
     }
     return { error: error.message };
   }
+  await logActivity("hapus", "order", `${ord?.work_order_no ?? "Order"} dihapus (beserta pembayaran & invoice)`);
   revalidatePath("/orders");
   revalidatePath("/dashboard");
   return { ok: true };

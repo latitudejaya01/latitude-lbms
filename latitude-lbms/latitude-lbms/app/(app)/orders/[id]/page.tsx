@@ -14,6 +14,7 @@ import { NameImport } from "@/components/name-import";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
 import { CostForm, type CostRow } from "@/components/cost-form";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { InvoiceTerms } from "@/components/invoice-terms";
 import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
 import { PIPELINE, DELIVERED, type Order, type OrderItem, type Payment } from "@/lib/types";
@@ -26,7 +27,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, work_order_no, status, order_date, deadline, total, notes, design_url, design_version, design_note, spec_note, customers(instansi, nama_pic, whatsapp, lokasi)")
+    .select("id, work_order_no, status, order_date, deadline, total, discount, tax_percent, due_date, notes, design_url, design_version, design_note, spec_note, customers(instansi, nama_pic, whatsapp, lokasi)")
     .eq("id", params.id)
     .single();
   if (!order) notFound();
@@ -264,6 +265,17 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             initialVersion={o.design_version ?? null}
             initialNote={o.design_note ?? null}
             initialSpec={o.spec_note ?? null}
+            canManage={canManage}
+          />
+        </div>
+
+        <div className="mt-4">
+          <InvoiceTerms
+            orderId={o.id}
+            subtotal={Number(o.total ?? 0)}
+            discount={Number(o.discount ?? 0)}
+            taxPercent={Number(o.tax_percent ?? 0)}
+            dueDate={o.due_date ?? null}
             canManage={canManage}
           />
         </div>

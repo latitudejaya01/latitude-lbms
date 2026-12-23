@@ -36,6 +36,12 @@ export default async function ReportsPage() {
   const E = (expenses ?? []) as any[];
   const J = (jobs ?? []) as any[];
 
+  // Data mentah untuk BACKUP
+  const [{ data: nameList }, { data: notes }] = await Promise.all([
+    supabase.from("order_name_list").select("order_id, no, nama, no_punggung, size, catatan, tipe"),
+    supabase.from("order_notes").select("order_id, kind, body, tindakan, status, created_at"),
+  ]);
+
   // ===== KEUANGAN BULANAN (12 bln) =====
   const now = new Date();
   const months: { key: string; label: string; omzet: number; masuk: number; keluar: number; laba: number }[] = [];
@@ -116,6 +122,18 @@ export default async function ReportsPage() {
     { name: "Produksi", title: "Status Produksi", columns: [{ key: "wo", label: "Work Order" }, { key: "customer", label: "Customer" }, { key: "status", label: "Status" }, { key: "qc", label: "QC" }], rows: produksiRows },
   ];
 
+  // ===== BACKUP SEMUA DATA (mentah) =====
+  const flat = (rows: any[], map: (r: any) => Record<string, any>) => rows.map(map);
+  const backupSheets: Sheet[] = [
+    { name: "Customers", title: "Data Customer", columns: [{ key: "nama_pic", label: "Nama" }, { key: "instansi", label: "Instansi" }, { key: "status", label: "Status" }, { key: "potensi", label: "Potensi" }], rows: flat(C, (c) => ({ nama_pic: c.nama_pic, instansi: c.instansi, status: c.status, potensi: c.potensi_value })) },
+    { name: "Orders", title: "Data Order", columns: [{ key: "tgl", label: "Tanggal" }, { key: "status", label: "Status" }, { key: "total", label: "Total" }], rows: flat(O, (o) => ({ tgl: o.order_date, status: o.status, total: o.total })) },
+    { name: "Order Items", title: "Item Order", columns: [{ key: "produk", label: "Produk" }, { key: "qty", label: "Qty" }, { key: "subtotal", label: "Subtotal" }], rows: flat(IT, (i) => ({ produk: i.product_name, qty: i.qty, subtotal: i.line_total })) },
+    { name: "Pembayaran", title: "Pembayaran", columns: [{ key: "tgl", label: "Tanggal" }, { key: "nominal", label: "Nominal" }], rows: flat(P, (p) => ({ tgl: p.paid_at, nominal: p.amount })) },
+    { name: "Pengeluaran", title: "Pengeluaran", columns: [{ key: "tgl", label: "Tanggal" }, { key: "nominal", label: "Nominal" }], rows: flat(E, (e) => ({ tgl: e.expense_date, nominal: e.amount })) },
+    { name: "Daftar Nama", title: "Daftar Nama & Ukuran", columns: [{ key: "no", label: "No" }, { key: "nama", label: "Nama" }, { key: "no_punggung", label: "No Pgg" }, { key: "size", label: "Ukuran" }, { key: "catatan", label: "Catatan" }], rows: flat((nameList ?? []) as any[], (n) => ({ no: n.no, nama: n.nama, no_punggung: n.no_punggung, size: n.size, catatan: n.catatan })) },
+    { name: "Catatan Order", title: "Catatan & Komplain", columns: [{ key: "kind", label: "Jenis" }, { key: "body", label: "Isi" }, { key: "status", label: "Status" }, { key: "tgl", label: "Tanggal" }], rows: flat((notes ?? []) as any[], (n) => ({ kind: n.kind, body: n.body, status: n.status, tgl: n.created_at })) },
+  ];
+
   const kpi = (label: string, val: string, tone = "text-ink") => (
     <div className="card p-[16px]"><div className="text-[11.5px] font-bold text-ink-2">{label}</div><div className={"mt-1.5 text-[18px] font-extrabold " + tone}>{val}</div></div>
   );
@@ -129,7 +147,10 @@ export default async function ReportsPage() {
             <h2 className="text-[20px] font-extrabold">Laporan & Analisis</h2>
             <p className="text-[13px] text-ink-2">Semua dihitung dari data asli — per bulan & per tahun. Unduh semuanya dalam satu file Excel (banyak sheet).</p>
           </div>
-          <ReportWorkbook sheets={sheets} filename="analisis-latitude-{date}.xlsx" />
+          <div className="flex flex-wrap items-center gap-2">
+            <ReportWorkbook sheets={sheets} filename="analisis-latitude-{date}.xlsx" />
+            <ReportWorkbook sheets={backupSheets} filename="backup-latitude-{date}.xlsx" label="⬇ Backup Semua Data" />
+          </div>
         </div>
 
         {/* ANALISIS PASAR */}

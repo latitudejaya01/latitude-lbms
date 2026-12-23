@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { logActivity } from "@/lib/activity";
 
 function payload(formData: FormData) {
   const potensi = Number(formData.get("potensi_value") || 0);
@@ -45,6 +46,7 @@ export async function deleteCustomer(id: string) {
   if ((count ?? 0) > 0) {
     return { error: `Customer ini masih punya ${count} order. Hapus atau pindahkan order-nya dulu, baru customer bisa dihapus.` };
   }
+  const { data: cust } = await supabase.from("customers").select("nama_pic, instansi").eq("id", id).single();
   const { error } = await supabase.from("customers").delete().eq("id", id);
   if (error) {
     if (error.message.includes("foreign key") || error.code === "23503") {
@@ -52,6 +54,7 @@ export async function deleteCustomer(id: string) {
     }
     return { error: error.message };
   }
+  await logActivity("hapus", "customer", `${cust?.instansi ?? cust?.nama_pic ?? "Customer"} dihapus`);
   revalidatePath("/customers");
   revalidatePath("/dashboard");
   return { ok: true };

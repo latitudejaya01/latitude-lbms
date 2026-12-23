@@ -39,6 +39,10 @@ export type Order = {
   order_date: string;
   deadline: string | null;
   total: number;
+  discount?: number;
+  tax_percent?: number;
+  due_date?: string | null;
+  created_by?: string | null;
   notes?: string | null;
   design_url?: string | null;
   design_version?: string | null;

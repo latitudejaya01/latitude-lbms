@@ -14,7 +14,7 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
   const company = await getCompany();
   const { data: order } = await supabase
     .from("orders")
-    .select("id, work_order_no, status, order_date, deadline, total, customers(instansi, nama_pic, whatsapp, lokasi)")
+    .select("id, work_order_no, status, order_date, deadline, total, discount, tax_percent, due_date, customers(instansi, nama_pic, whatsapp, lokasi)")
     .eq("id", params.id)
     .single();
   if (!order) notFound();
@@ -26,7 +26,13 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
   ]);
   const its = (items ?? []) as OrderItem[];
   const paid = ((payments ?? []) as Payment[]).reduce((a, p) => a + Number(p.amount ?? 0), 0);
-  const sisa = Number(o.total ?? 0) - paid;
+  const subtotal = Number(o.total ?? 0);
+  const disc = Number((o as any).discount ?? 0);
+  const taxP = Number((o as any).tax_percent ?? 0);
+  const afterDisc = Math.max(0, subtotal - disc);
+  const ppn = Math.round(afterDisc * taxP / 100);
+  const grand = afterDisc + ppn;
+  const sisa = grand - paid;
   const lunas = sisa <= 0;
   const invNo = o.work_order_no.replace("WO", "INV");
 
@@ -105,11 +111,15 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
             <div className="mt-1.5 text-[11px] text-ink-3">Cantumkan No. Invoice pada berita transfer.</div>
           </div>
           <div className="min-w-[240px] flex-1 max-w-[300px]">
-            <div className="flex justify-between py-1.5"><span>Subtotal</span><b>{rp(o.total)}</b></div>
+            <div className="flex justify-between py-1.5"><span>Subtotal</span><b>{rp(subtotal)}</b></div>
+            {disc > 0 && <div className="flex justify-between py-1.5"><span>Diskon</span><b className="text-[#cf3b43]">− {rp(disc)}</b></div>}
+            {taxP > 0 && <div className="flex justify-between py-1.5"><span>PPN {taxP}%</span><b>+ {rp(ppn)}</b></div>}
+            <div className="flex justify-between border-t border-[#c7ced9] py-1.5 font-bold"><span>Total Tagihan</span><b>{rp(grand)}</b></div>
             <div className="flex justify-between py-1.5"><span>Sudah dibayar</span><b className="text-[#167a42]">{rp(paid)}</b></div>
+            {(o as any).due_date && <div className="flex justify-between py-1.5 text-[12px]"><span>Jatuh tempo</span><b>{tgl((o as any).due_date)}</b></div>}
             <div className="mt-1 flex justify-between border-t-2 border-navy pt-2 text-[15px] font-extrabold">
               <span>{lunas ? "Lunas" : "Sisa Tagihan"}</span>
-              <b className="text-teal-2">{lunas ? rp(o.total) : rp(sisa)}</b>
+              <b className="text-teal-2">{lunas ? rp(grand) : rp(sisa)}</b>
             </div>
           </div>
         </div>

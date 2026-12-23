@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { logActivity } from "@/lib/activity";
 
 export async function addPayment(formData: FormData) {
   const supabase = createClient();
@@ -20,6 +21,7 @@ export async function addPayment(formData: FormData) {
     paid_at,
   });
   if (error) return { error: error.message };
+  await logActivity("bayar", "pembayaran", `${type.toUpperCase()} Rp ${amount.toLocaleString("id-ID")}`);
   revalidatePath("/finance");
   revalidatePath("/dashboard");
   revalidatePath(`/orders/${order_id}`);
@@ -30,6 +32,7 @@ export async function deletePayment(id: string) {
   const supabase = createClient();
   const { error } = await supabase.from("payments").delete().eq("id", id);
   if (error) return { error: error.message };
+  await logActivity("hapus", "pembayaran", "Pembayaran dihapus");
   revalidatePath("/finance");
   revalidatePath("/dashboard");
   return { ok: true };
@@ -39,6 +42,7 @@ export async function deleteExpense(id: string) {
   const supabase = createClient();
   const { error } = await supabase.from("expenses").delete().eq("id", id);
   if (error) return { error: error.message };
+  await logActivity("hapus", "pengeluaran", "Pengeluaran dihapus");
   revalidatePath("/finance");
   revalidatePath("/dashboard");
   return { ok: true };
@@ -58,6 +62,7 @@ export async function addExpense(formData: FormData) {
     expense_date: String(formData.get("expense_date") || new Date().toISOString().slice(0, 10)),
   });
   if (error) return { error: error.message };
+  await logActivity("buat", "pengeluaran", `Rp ${amount.toLocaleString("id-ID")}`);
   revalidatePath("/finance");
   revalidatePath("/dashboard");
   return { ok: true };
