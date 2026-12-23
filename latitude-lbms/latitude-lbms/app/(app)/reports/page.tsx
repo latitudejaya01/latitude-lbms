@@ -39,6 +39,18 @@ export default async function ReportsPage() {
   const E = (expenses ?? []) as any[];
   const J = (jobs ?? []) as any[];
 
+  // SEGMEN CUSTOMER (per kategori) — toleran: kolom kategori baru ada di 0018
+  const katMap = new Map<string, string>();
+  { const { data: kd } = await supabase.from("customers").select("id, kategori"); for (const k of kd ?? []) katMap.set((k as any).id, ((k as any).kategori as string) || "Tanpa Kategori"); }
+  const segMap = new Map<string, { omzet: number; order: number; cust: Set<string> }>();
+  for (const o of O) {
+    const kat = katMap.get(o.customer_id) || "Tanpa Kategori";
+    const s = segMap.get(kat) ?? { omzet: 0, order: 0, cust: new Set<string>() };
+    s.omzet += Number(o.total ?? 0); s.order += 1; if (o.customer_id) s.cust.add(o.customer_id);
+    segMap.set(kat, s);
+  }
+  const segmen = Array.from(segMap, ([kategori, v]) => ({ kategori, omzet: v.omzet, order: v.order, customer: v.cust.size })).sort((a, b) => b.omzet - a.omzet);
+
   // Data mentah untuk BACKUP
   const [{ data: nameList }, { data: notes }] = await Promise.all([
     supabase.from("order_name_list").select("order_id, no, nama, no_punggung, size, catatan, tipe"),
@@ -122,6 +134,7 @@ export default async function ReportsPage() {
     { name: "Keuangan Tahunan", title: "Keuangan Tahunan", columns: [{ key: "tahun", label: "Tahun" }, { key: "omzet", label: "Omzet" }, { key: "masuk", label: "Kas Masuk" }, { key: "keluar", label: "Kas Keluar" }, { key: "laba", label: "Laba Kas" }], rows: years },
     { name: "Produk Terlaris", title: "Produk Terlaris", columns: [{ key: "produk", label: "Produk" }, { key: "qty", label: "Qty (pcs)" }, { key: "omzet", label: "Omzet" }], rows: produk },
     { name: "Customer", title: "Analisis Customer", columns: [{ key: "nama", label: "Nama" }, { key: "instansi", label: "Instansi" }, { key: "status", label: "Status" }, { key: "order", label: "Jml Order" }, { key: "belanja", label: "Total Belanja" }], rows: topCust },
+    { name: "Segmen", title: "Segmen Customer (per Kategori)", columns: [{ key: "kategori", label: "Kategori" }, { key: "order", label: "Jml Order" }, { key: "customer", label: "Jml Customer" }, { key: "omzet", label: "Omzet" }], rows: segmen },
     { name: "Produksi", title: "Status Produksi", columns: [{ key: "wo", label: "Work Order" }, { key: "customer", label: "Customer" }, { key: "status", label: "Status" }, { key: "qc", label: "QC" }], rows: produksiRows },
   ];
 
@@ -146,6 +159,7 @@ export default async function ReportsPage() {
     years: years.map((y) => ({ tahun: y.tahun, omzet: y.omzet, masuk: y.masuk, keluar: y.keluar, laba: y.laba })),
     produk: produk.map((p) => ({ produk: p.produk, qty: p.qty, omzet: p.omzet })),
     topCust: topCust.map((c) => ({ nama: c.nama, instansi: c.instansi, status: c.status, order: c.order, belanja: c.belanja })),
+    segmen: segmen.map((s) => ({ kategori: s.kategori, omzet: s.omzet, order: s.order, customer: s.customer })),
     statusCount,
     kpi: { totalOmzet, aov, repeatRate, konversi, pipeline, totalCustomer: C.length, totalOrder: O.length, busiest: busiest && busiest.omzet > 0 ? busiest.label : "" },
     insights,
@@ -200,6 +214,32 @@ export default async function ReportsPage() {
               Total {C.length} customer · {custWithOrder} sudah pernah order · {repeatCust} repeat.
             </div>
           </div>
+        </div>
+
+        {/* SEGMEN CUSTOMER (per kategori) */}
+        <div className="card mb-5 p-5">
+          <h3 className="mb-1 text-[14px] font-extrabold">🏷️ Segmen Customer (omzet per kategori)</h3>
+          <p className="mb-3 text-[12px] text-ink-3">Dari kategori customer (Sekolah, Kampus, Perusahaan, dll). Isi kategori di menu Customer agar makin akurat.</p>
+          {segmen.length ? (
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <BarList items={segmen.map((s) => ({ label: s.kategori, value: s.omzet }))} />
+              <div className="overflow-hidden rounded-lg border border-[var(--border)]">
+                <table className="w-full text-[12.5px]">
+                  <thead><tr className="bg-navy text-left text-[11px] uppercase text-white"><th className="px-3 py-2">Kategori</th><th className="px-3 py-2 text-right">Order</th><th className="px-3 py-2 text-right">Customer</th><th className="px-3 py-2 text-right">Omzet</th></tr></thead>
+                  <tbody>
+                    {segmen.map((s) => (
+                      <tr key={s.kategori} className="border-t border-[var(--border)]">
+                        <td className="px-3 py-2 font-semibold">{s.kategori}</td>
+                        <td className="px-3 py-2 text-right">{s.order}</td>
+                        <td className="px-3 py-2 text-right">{s.customer}</td>
+                        <td className="px-3 py-2 text-right font-bold">{rp(s.omzet)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : <p className="text-[12.5px] text-ink-3">Belum ada data order.</p>}
         </div>
 
         {/* KEUANGAN BULANAN */}

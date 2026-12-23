@@ -13,6 +13,7 @@ export type ReportData = {
   years: Yr[];
   produk: Prod[];
   topCust: Cust[];
+  segmen: { kategori: string; omzet: number; order: number; customer: number }[];
   statusCount: Record<string, number>;
   kpi: { totalOmzet: number; aov: number; repeatRate: number; konversi: number; pipeline: number; totalCustomer: number; totalOrder: number; busiest: string };
   insights: string[];
@@ -47,6 +48,12 @@ function buildHtml(d: ReportData): string {
     const w = Math.round((p.omzet / maxProduk) * 100);
     return `<div class="bar-row reveal" style="--d:${i * 0.07}s"><div class="bar-lbl">${esc(p.produk)} <span class="muted">(${p.qty} pcs)</span></div><div class="bar-track"><div class="bar-fill" style="--w:${w}%"></div></div><div class="bar-num">${rpShort(p.omzet)}</div></div>`;
   }).join("") || `<p class="muted">Belum ada data produk.</p>`;
+
+  const maxSeg = Math.max(1, ...d.segmen.map((s) => s.omzet));
+  const segBars = d.segmen.slice(0, 8).map((s, i) => {
+    const w = Math.round((s.omzet / maxSeg) * 100);
+    return `<div class="bar-row reveal" style="--d:${i * 0.07}s"><div class="bar-lbl">${esc(s.kategori)} <span class="muted">(${s.order} order)</span></div><div class="bar-track"><div class="bar-fill" style="--w:${w}%;background:linear-gradient(90deg,#6aa8ff,#2f6fd0)"></div></div><div class="bar-num">${rpShort(s.omzet)}</div></div>`;
+  }).join("") || `<p class="muted">Belum ada data.</p>`;
 
   const statusBars = Object.entries(d.statusCount).map(([k, v], i) => {
     const w = Math.round((v / maxStatus) * 100);
@@ -141,6 +148,9 @@ footer{padding:24px 48px 40px;color:var(--ink3);font-size:11.5px;border-top:1px 
     <div class="card"><div class="bar-lbl" style="margin-bottom:12px;font-weight:800">🏆 Produk Terlaris (omzet)</div>${prodBars}</div>
     <div class="card"><div class="bar-lbl" style="margin-bottom:12px;font-weight:800">👥 Komposisi Customer</div>${statusBars}</div>
   </div>
+
+  <div class="sec-h">Segmen Customer (Omzet per Kategori)</div>
+  <div class="card">${segBars}</div>
 
   <div class="sec-h">Analisis &amp; Rekomendasi</div>
   <ul class="ins">${insightItems}</ul>
