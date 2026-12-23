@@ -2,99 +2,207 @@ import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
-import { ReportExport, type ReportRow } from "@/components/report-export";
+import { ReportWorkbook, type Sheet } from "@/components/report-workbook";
+import { BarList } from "@/components/charts";
 import { rp, rpc } from "@/lib/format";
+import { DELIVERED } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const ym = (d: string | null) => (d ? String(d).slice(0, 7) : "");
+const yr = (d: string | null) => (d ? String(d).slice(0, 4) : "");
 
 export default async function ReportsPage() {
   const profile = await requireProfile();
   if (profile.role !== "owner") redirect("/dashboard");
-
   const supabase = createClient();
-  const [{ data: orders }, { data: payments }, { data: expenses }] = await Promise.all([
-    supabase.from("orders").select("total, order_date"),
-    supabase.from("payments").select("amount, paid_at"),
-    supabase.from("expenses").select("amount, expense_date"),
-  ]);
 
-  // 12 bulan terakhir
+  const [{ data: orders }, { data: items }, { data: customers }, { data: payments }, { data: expenses }, { data: jobs }, { count: komplainCount }] =
+    await Promise.all([
+      supabase.from("orders").select("id, total, order_date, status, customer_id, customers(nama_pic, instansi)"),
+      supabase.from("order_items").select("product_name, qty, line_total"),
+      supabase.from("customers").select("id, nama_pic, instansi, status, potensi_value, created_at"),
+      supabase.from("payments").select("amount, paid_at"),
+      supabase.from("expenses").select("amount, expense_date"),
+      supabase.from("production_jobs").select("status, qc, deadline, orders(work_order_no, customers(instansi, nama_pic))"),
+      supabase.from("order_notes").select("id", { count: "exact", head: true }).eq("kind", "komplain"),
+    ]);
+
+  const O = (orders ?? []) as any[];
+  const IT = (items ?? []) as any[];
+  const C = (customers ?? []) as any[];
+  const P = (payments ?? []) as any[];
+  const E = (expenses ?? []) as any[];
+  const J = (jobs ?? []) as any[];
+
+  // ===== KEUANGAN BULANAN (12 bln) =====
   const now = new Date();
   const months: { key: string; label: string; omzet: number; masuk: number; keluar: number; laba: number }[] = [];
   for (let k = 11; k >= 0; k--) {
     const d = new Date(now.getFullYear(), now.getMonth() - k, 1);
     months.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: `${MON[d.getMonth()]} ${d.getFullYear()}`, omzet: 0, masuk: 0, keluar: 0, laba: 0 });
   }
-  const bucket = (dateStr: string | null) => (dateStr ? months.find((m) => m.key === String(dateStr).slice(0, 7)) : undefined);
+  const mBucket = (k: string) => months.find((m) => m.key === k);
+  O.forEach((o) => { const m = mBucket(ym(o.order_date)); if (m) m.omzet += Number(o.total ?? 0); });
+  P.forEach((p) => { const m = mBucket(ym(p.paid_at)); if (m) m.masuk += Number(p.amount ?? 0); });
+  E.forEach((e) => { const m = mBucket(ym(e.expense_date)); if (m) m.keluar += Number(e.amount ?? 0); });
+  months.forEach((m) => (m.laba = m.masuk - m.keluar));
 
-  for (const o of orders ?? []) { const m = bucket((o as any).order_date); if (m) m.omzet += Number((o as any).total ?? 0); }
-  for (const p of payments ?? []) { const m = bucket((p as any).paid_at); if (m) m.masuk += Number((p as any).amount ?? 0); }
-  for (const e of expenses ?? []) { const m = bucket((e as any).expense_date); if (m) m.keluar += Number((e as any).amount ?? 0); }
-  for (const m of months) m.laba = m.masuk - m.keluar;
+  // ===== KEUANGAN TAHUNAN =====
+  const yMap = new Map<string, { tahun: string; omzet: number; masuk: number; keluar: number; laba: number }>();
+  const yGet = (t: string) => { if (!yMap.has(t)) yMap.set(t, { tahun: t, omzet: 0, masuk: 0, keluar: 0, laba: 0 }); return yMap.get(t)!; };
+  O.forEach((o) => { if (o.order_date) yGet(yr(o.order_date)).omzet += Number(o.total ?? 0); });
+  P.forEach((p) => { if (p.paid_at) yGet(yr(p.paid_at)).masuk += Number(p.amount ?? 0); });
+  E.forEach((e) => { if (e.expense_date) yGet(yr(e.expense_date)).keluar += Number(e.amount ?? 0); });
+  const years = Array.from(yMap.values()).map((y) => ({ ...y, laba: y.masuk - y.keluar })).sort((a, b) => a.tahun.localeCompare(b.tahun));
 
-  const rows: ReportRow[] = months.map((m) => ({ label: m.label, omzet: m.omzet, masuk: m.masuk, keluar: m.keluar, laba: m.laba }));
-  const tot = {
-    omzet: rows.reduce((a, r) => a + r.omzet, 0),
-    masuk: rows.reduce((a, r) => a + r.masuk, 0),
-    keluar: rows.reduce((a, r) => a + r.keluar, 0),
-    laba: rows.reduce((a, r) => a + r.laba, 0),
-  };
+  // ===== PRODUK TERLARIS =====
+  const pMap = new Map<string, { produk: string; qty: number; omzet: number }>();
+  IT.forEach((it) => {
+    const key = (it.product_name || "Lainnya").trim();
+    const a = pMap.get(key) ?? { produk: key, qty: 0, omzet: 0 };
+    a.qty += Number(it.qty ?? 0);
+    a.omzet += Number(it.line_total ?? 0);
+    pMap.set(key, a);
+  });
+  const produk = Array.from(pMap.values()).sort((a, b) => b.omzet - a.omzet);
+  const totalOmzetItem = produk.reduce((a, p) => a + p.omzet, 0);
+
+  // ===== CUSTOMER =====
+  const belanja = new Map<string, number>();
+  const jmlOrder = new Map<string, number>();
+  O.forEach((o) => {
+    belanja.set(o.customer_id, (belanja.get(o.customer_id) ?? 0) + Number(o.total ?? 0));
+    jmlOrder.set(o.customer_id, (jmlOrder.get(o.customer_id) ?? 0) + 1);
+  });
+  const topCust = C.map((c) => ({ nama: c.nama_pic, instansi: c.instansi ?? "", status: c.status, order: jmlOrder.get(c.id) ?? 0, belanja: belanja.get(c.id) ?? 0 }))
+    .sort((a, b) => b.belanja - a.belanja);
+  const statusCount: Record<string, number> = {};
+  C.forEach((c) => (statusCount[c.status] = (statusCount[c.status] ?? 0) + 1));
+  const repeatCust = Array.from(jmlOrder.values()).filter((n) => n > 1).length;
+  const custWithOrder = jmlOrder.size;
+
+  // ===== PRODUKSI =====
+  const prodStatus: Record<string, number> = {};
+  J.forEach((j) => (prodStatus[j.status] = (prodStatus[j.status] ?? 0) + 1));
+  const produksiRows = J.map((j) => ({ wo: j.orders?.work_order_no ?? "-", customer: j.orders?.customers?.instansi ?? j.orders?.customers?.nama_pic ?? "-", status: j.status, qc: j.qc }));
+
+  // ===== ANALISIS PASAR (dari data asli) =====
+  const totalOmzet = O.reduce((a, o) => a + Number(o.total ?? 0), 0);
+  const aov = O.length ? totalOmzet / O.length : 0;
+  const topProduk = produk[0];
+  const topProdukPct = totalOmzetItem ? Math.round((topProduk?.omzet ?? 0) / totalOmzetItem * 100) : 0;
+  const dealCount = statusCount["deal"] ?? 0;
+  const konversi = C.length ? Math.round((dealCount / C.length) * 100) : 0;
+  const repeatRate = custWithOrder ? Math.round((repeatCust / custWithOrder) * 100) : 0;
+  const pipeline = C.filter((c) => c.status === "lead" || c.status === "follow_up").reduce((a, c) => a + Number(c.potensi_value ?? 0), 0);
+  const busiest = [...months].sort((a, b) => b.omzet - a.omzet)[0];
+
+  const insights: string[] = [];
+  if (topProduk) insights.push(`Produk terlaris: <b>${topProduk.produk}</b> (${topProduk.qty} pcs, ${rpc(topProduk.omzet)} — ${topProdukPct}% dari total omzet produk). Fokuskan stok & promosi di sini.`);
+  insights.push(`Rata-rata nilai order (AOV): <b>${rpc(aov)}</b>. Naikkan dengan bundling / upsell item tambahan.`);
+  if (custWithOrder) insights.push(`Repeat order: <b>${repeatRate}%</b> customer pesan lebih dari sekali. ${repeatRate < 30 ? "Masih rendah — perkuat after-sales & follow-up." : "Bagus — pelanggan loyal cukup banyak."}`);
+  insights.push(`Konversi jadi deal: <b>${konversi}%</b> dari total customer. ${konversi < 40 ? "Perbanyak follow-up lead." : "Konversi sehat."}`);
+  if (pipeline > 0) insights.push(`Potensi pipeline (lead + follow-up): <b>${rpc(pipeline)}</b> belum tergarap.`);
+  if (busiest && busiest.omzet > 0) insights.push(`Bulan tersibuk (12 bln terakhir): <b>${busiest.label}</b> (${rpc(busiest.omzet)}).`);
+
+  // ===== DATA UNTUK EXCEL =====
+  const sheets: Sheet[] = [
+    { name: "Keuangan Bulanan", title: "Keuangan Bulanan (12 bln)", columns: [{ key: "label", label: "Bulan" }, { key: "omzet", label: "Omzet" }, { key: "masuk", label: "Kas Masuk" }, { key: "keluar", label: "Kas Keluar" }, { key: "laba", label: "Laba Kas" }], rows: months },
+    { name: "Keuangan Tahunan", title: "Keuangan Tahunan", columns: [{ key: "tahun", label: "Tahun" }, { key: "omzet", label: "Omzet" }, { key: "masuk", label: "Kas Masuk" }, { key: "keluar", label: "Kas Keluar" }, { key: "laba", label: "Laba Kas" }], rows: years },
+    { name: "Produk Terlaris", title: "Produk Terlaris", columns: [{ key: "produk", label: "Produk" }, { key: "qty", label: "Qty (pcs)" }, { key: "omzet", label: "Omzet" }], rows: produk },
+    { name: "Customer", title: "Analisis Customer", columns: [{ key: "nama", label: "Nama" }, { key: "instansi", label: "Instansi" }, { key: "status", label: "Status" }, { key: "order", label: "Jml Order" }, { key: "belanja", label: "Total Belanja" }], rows: topCust },
+    { name: "Produksi", title: "Status Produksi", columns: [{ key: "wo", label: "Work Order" }, { key: "customer", label: "Customer" }, { key: "status", label: "Status" }, { key: "qc", label: "QC" }], rows: produksiRows },
+  ];
+
+  const kpi = (label: string, val: string, tone = "text-ink") => (
+    <div className="card p-[16px]"><div className="text-[11.5px] font-bold text-ink-2">{label}</div><div className={"mt-1.5 text-[18px] font-extrabold " + tone}>{val}</div></div>
+  );
 
   return (
     <>
-      <Topbar title="Laporan" subtitle="Rekap keuangan bulanan" profile={profile} />
-      <div className="w-full max-w-[1100px] p-6">
+      <Topbar title="Laporan & Analisis" subtitle="Keuangan, produk, customer, produksi & analisis pasar" profile={profile} />
+      <div className="w-full max-w-[1180px] p-6">
         <div className="mb-[18px] flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-[20px] font-extrabold">Laporan Keuangan Bulanan</h2>
-            <p className="text-[13px] text-ink-2">Rekap 12 bulan terakhir — hanya Owner</p>
+            <h2 className="text-[20px] font-extrabold">Laporan & Analisis</h2>
+            <p className="text-[13px] text-ink-2">Semua dihitung dari data asli — per bulan & per tahun. Unduh semuanya dalam satu file Excel (banyak sheet).</p>
           </div>
-          <ReportExport rows={rows} title="Laporan Keuangan Latitude Project" />
+          <ReportWorkbook sheets={sheets} filename="analisis-latitude-{date}.xlsx" />
         </div>
 
-        <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="card p-[18px]"><div className="text-[12px] font-bold text-ink-2">Total Omzet (12 bln)</div><div className="mt-1.5 text-[19px] font-extrabold text-teal-2">{rpc(tot.omzet)}</div></div>
-          <div className="card p-[18px]"><div className="text-[12px] font-bold text-ink-2">Total Kas Masuk</div><div className="mt-1.5 text-[19px] font-extrabold text-[#167a42]">{rpc(tot.masuk)}</div></div>
-          <div className="card p-[18px]"><div className="text-[12px] font-bold text-ink-2">Total Kas Keluar</div><div className="mt-1.5 text-[19px] font-extrabold text-[#cf3b43]">{rpc(tot.keluar)}</div></div>
-          <div className="card p-[18px]"><div className="text-[12px] font-bold text-ink-2">Laba Kas</div><div className={"mt-1.5 text-[19px] font-extrabold " + (tot.laba >= 0 ? "text-teal-2" : "text-[#cf3b43]")}>{rpc(tot.laba)}</div></div>
+        {/* ANALISIS PASAR */}
+        <div className="mb-5 card p-5">
+          <h3 className="mb-3 flex items-center gap-2 text-[15px] font-extrabold"><i className="ti ti-bulb text-teal" aria-hidden="true" /> Analisis Pasar (dari data asli)</h3>
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {kpi("Total Omzet", rpc(totalOmzet), "text-teal-2")}
+            {kpi("Rata-rata / Order", rpc(aov), "text-[#2f6fd0]")}
+            {kpi("Repeat Order", `${repeatRate}%`, "text-[#167a42]")}
+            {kpi("Konversi Deal", `${konversi}%`, "text-[#c7891a]")}
+          </div>
+          <ul className="flex flex-col gap-1.5 text-[13px] text-ink">
+            {insights.map((s, i) => (
+              <li key={i} className="flex gap-2"><span className="text-teal">▸</span><span dangerouslySetInnerHTML={{ __html: s }} /></li>
+            ))}
+          </ul>
         </div>
 
-        <div className="card overflow-x-auto">
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
-                <th className="px-[14px] py-3">Bulan</th>
-                <th className="px-[14px] py-3 text-right">Omzet Order</th>
-                <th className="px-[14px] py-3 text-right">Kas Masuk</th>
-                <th className="px-[14px] py-3 text-right">Kas Keluar</th>
-                <th className="px-[14px] py-3 text-right">Laba Kas</th>
-              </tr>
-            </thead>
+        {/* PRODUK TERLARIS */}
+        <div className="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="card p-5">
+            <h3 className="mb-3 text-[14px] font-extrabold">🏆 Produk Terlaris (per omzet)</h3>
+            {produk.length ? <BarList items={produk.slice(0, 8).map((p) => ({ label: `${p.produk} (${p.qty} pcs)`, value: p.omzet }))} /> : <p className="text-[12.5px] text-ink-3">Belum ada data produk.</p>}
+          </div>
+          <div className="card p-5">
+            <h3 className="mb-3 text-[14px] font-extrabold">👥 Komposisi Customer</h3>
+            <BarList items={Object.entries(statusCount).map(([k, v]) => ({ label: k, value: v }))} />
+            <div className="mt-3 border-t border-[var(--border)] pt-3 text-[12.5px] text-ink-2">
+              Total {C.length} customer · {custWithOrder} sudah pernah order · {repeatCust} repeat.
+            </div>
+          </div>
+        </div>
+
+        {/* KEUANGAN BULANAN */}
+        <h3 className="mb-2 mt-6 text-[14.5px] font-extrabold">Keuangan — Per Bulan (12 bln)</h3>
+        <div className="mb-5 card overflow-x-auto">
+          <table className="w-full text-[12.5px]">
+            <thead><tr className="text-left text-[11px] uppercase text-ink-3"><th className="px-3 py-2.5">Bulan</th><th className="px-3 py-2.5 text-right">Omzet</th><th className="px-3 py-2.5 text-right">Masuk</th><th className="px-3 py-2.5 text-right">Keluar</th><th className="px-3 py-2.5 text-right">Laba</th></tr></thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.label} className="border-t border-[var(--border)]">
-                  <td className="px-[14px] py-2.5 font-semibold">{r.label}</td>
-                  <td className="px-[14px] py-2.5 text-right">{rp(r.omzet)}</td>
-                  <td className="px-[14px] py-2.5 text-right text-[#167a42]">{rp(r.masuk)}</td>
-                  <td className="px-[14px] py-2.5 text-right text-[#cf3b43]">{rp(r.keluar)}</td>
-                  <td className={"px-[14px] py-2.5 text-right font-bold " + (r.laba >= 0 ? "text-ink" : "text-[#cf3b43]")}>{rp(r.laba)}</td>
+              {months.map((m) => (
+                <tr key={m.key} className="border-t border-[var(--border)]">
+                  <td className="px-3 py-2 font-semibold">{m.label}</td>
+                  <td className="px-3 py-2 text-right">{rp(m.omzet)}</td>
+                  <td className="px-3 py-2 text-right text-[#167a42]">{rp(m.masuk)}</td>
+                  <td className="px-3 py-2 text-right text-[#cf3b43]">{rp(m.keluar)}</td>
+                  <td className={"px-3 py-2 text-right font-bold " + (m.laba >= 0 ? "" : "text-[#cf3b43]")}>{rp(m.laba)}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-[var(--border-strong)] font-extrabold">
-                <td className="px-[14px] py-3">TOTAL</td>
-                <td className="px-[14px] py-3 text-right">{rp(tot.omzet)}</td>
-                <td className="px-[14px] py-3 text-right text-[#167a42]">{rp(tot.masuk)}</td>
-                <td className="px-[14px] py-3 text-right text-[#cf3b43]">{rp(tot.keluar)}</td>
-                <td className="px-[14px] py-3 text-right">{rp(tot.laba)}</td>
-              </tr>
-            </tfoot>
           </table>
         </div>
-        <p className="mt-3 text-[11.5px] text-ink-3">Catatan: "Laba Kas" = kas masuk − kas keluar (laba berbasis uang yang benar-benar diterima/dikeluarkan).</p>
+
+        {/* KEUANGAN TAHUNAN */}
+        <h3 className="mb-2 text-[14.5px] font-extrabold">Keuangan — Per Tahun</h3>
+        <div className="mb-5 card overflow-x-auto">
+          <table className="w-full text-[12.5px]">
+            <thead><tr className="text-left text-[11px] uppercase text-ink-3"><th className="px-3 py-2.5">Tahun</th><th className="px-3 py-2.5 text-right">Omzet</th><th className="px-3 py-2.5 text-right">Masuk</th><th className="px-3 py-2.5 text-right">Keluar</th><th className="px-3 py-2.5 text-right">Laba</th></tr></thead>
+            <tbody>
+              {years.map((y) => (
+                <tr key={y.tahun} className="border-t border-[var(--border)]">
+                  <td className="px-3 py-2 font-bold">{y.tahun}</td>
+                  <td className="px-3 py-2 text-right">{rp(y.omzet)}</td>
+                  <td className="px-3 py-2 text-right text-[#167a42]">{rp(y.masuk)}</td>
+                  <td className="px-3 py-2 text-right text-[#cf3b43]">{rp(y.keluar)}</td>
+                  <td className={"px-3 py-2 text-right font-bold " + (y.laba >= 0 ? "" : "text-[#cf3b43]")}>{rp(y.laba)}</td>
+                </tr>
+              ))}
+              {years.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-ink-3">Belum ada data.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="text-[11.5px] text-ink-3">Tip: klik <b>Download Analisis Lengkap (Excel)</b> di atas — file berisi sheet terpisah: Keuangan Bulanan, Keuangan Tahunan, Produk Terlaris, Customer, dan Produksi, siap dianalisis lebih lanjut.</p>
       </div>
     </>
   );
