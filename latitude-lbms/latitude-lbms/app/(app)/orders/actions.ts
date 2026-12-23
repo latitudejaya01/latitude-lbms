@@ -84,6 +84,46 @@ const COST_CAT: Record<string, string> = {
   "Packaging": "bahan_baku",
   "Lainnya": "lainnya",
 };
+// Ubah daftar item + total order yang sudah ada (mis. ada penambahan item/qty).
+// Hapus item lama, tulis ulang, lalu update total order + piutang terkait.
+export async function saveOrderItems(orderId: string, items: OrderItemInput[]) {
+  const supabase = createClient();
+  if (!orderId) return { error: "Order tidak valid." };
+
+  const clean = (items ?? [])
+    .map((it) => ({ product: String(it.product || "").trim() || "Produk", qty: Math.round(Number(it.qty) || 0), harga: Math.round(Number(it.harga) || 0) }))
+    .filter((it) => it.qty > 0 && it.harga >= 0);
+  if (clean.length === 0) return { error: "Minimal 1 item (qty & harga) wajib diisi." };
+
+  const total = clean.reduce((a, it) => a + it.qty * it.harga, 0);
+
+  // Ganti seluruh item
+  const { error: delErr } = await supabase.from("order_items").delete().eq("order_id", orderId);
+  if (delErr) return { error: delErr.message };
+  const rows = clean.map((it) => ({
+    order_id: orderId,
+    product_name: it.product,
+    qty: it.qty,
+    unit_price: it.harga,
+    line_total: it.qty * it.harga,
+  }));
+  const { error: insErr } = await supabase.from("order_items").insert(rows);
+  if (insErr) return { error: insErr.message };
+
+  // Update total utama order (subtotal = total; diskon/PPN tetap terpisah di invoice)
+  const { error: updErr } = await supabase.from("orders").update({ subtotal: total, total }).eq("id", orderId);
+  if (updErr) return { error: updErr.message };
+
+  // Samakan piutang yang masih terbuka agar sisa tagihan ikut benar (best-effort)
+  await supabase.from("receivables").update({ amount_due: total }).eq("order_id", orderId).in("status", ["open", "partial", "overdue"]);
+
+  await logActivity("ubah", "order", `Ubah item & total order → ${clean.length} item, total ${total.toLocaleString("id-ID")}`);
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/orders");
+  revalidatePath("/dashboard");
+  return { ok: true, total };
+}
+
 export async function addOrderCost(orderId: string, formData: FormData) {
   const supabase = createClient();
   const komponen = String(formData.get("komponen") || "Lainnya");

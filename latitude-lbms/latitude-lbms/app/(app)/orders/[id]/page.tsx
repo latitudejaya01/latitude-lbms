@@ -13,6 +13,7 @@ import { OrderNotes, type OrderNote } from "@/components/order-notes";
 import { NameImport } from "@/components/name-import";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
 import { CustomerDesigns, type OrderDesign } from "@/components/customer-designs";
+import { OrderItemsEditor } from "@/components/order-items-editor";
 import { CostForm, type CostRow } from "@/components/cost-form";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { InvoiceTerms } from "@/components/invoice-terms";
@@ -273,6 +274,14 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               })}
             </ol>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <OrderItemsEditor
+            orderId={o.id}
+            initial={its.map((it) => ({ product_name: it.product_name, qty: Number(it.qty), unit_price: Number(it.unit_price) }))}
+            canManage={canManage}
+          />
         </div>
 
         <div className="mt-4">
