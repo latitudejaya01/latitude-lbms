@@ -33,14 +33,24 @@ export default async function OrdersPage() {
   const company = await getCompany();
   const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://latitude-lbms.vercel.app";
 
+  // resi/kurir per order (toleran bila kolom belum ada)
+  const shipMap = new Map<string, { resi: string | null; kurir: string | null }>();
+  {
+    const { data: ships } = await supabase.from("orders").select("id, resi, kurir");
+    for (const s of (ships ?? []) as any[]) shipMap.set(s.id, { resi: s.resi ?? null, kurir: s.kurir ?? null });
+  }
+
   const orderRows: OrderRow[] = rows.map((o) => {
     const phone = normalizePhone((o.customers as any)?.whatsapp);
+    const ship = shipMap.get(o.id);
     const msg = buildAccMessage({
       namaPic: o.customers?.nama_pic,
       company: company.nama,
       woNo: o.work_order_no,
-      trackUrl: `${SITE}/track/${o.id}`,
-      approvalUrl: `${SITE}/approval/${o.id}`,
+      site: SITE,
+      id: o.id,
+      resi: ship?.resi ?? null,
+      kurir: ship?.kurir ?? null,
     });
     return {
       id: o.id,

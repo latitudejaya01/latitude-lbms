@@ -28,18 +28,21 @@ export async function sendOrderLinksWA(orderId: string): Promise<SendLinksResult
 
   if (error || !o) return { ok: false, error: "Order tidak ditemukan." };
 
+  // resi/kurir diambil terpisah (toleran kalau kolom belum ada)
+  const { data: ship } = await supabase.from("orders").select("resi, kurir").eq("id", orderId).maybeSingle();
+
   const cust = (o as any).customers;
   const phone = normalizePhone(cust?.whatsapp);
   const company = await getCompany();
 
-  const trackUrl = `${SITE}/track/${orderId}`;
-  const approvalUrl = `${SITE}/approval/${orderId}`;
   const message = buildAccMessage({
     namaPic: cust?.nama_pic,
     company: company.nama,
     woNo: (o as any).work_order_no,
-    trackUrl,
-    approvalUrl,
+    site: SITE,
+    id: orderId,
+    resi: (ship as any)?.resi ?? null,
+    kurir: (ship as any)?.kurir ?? null,
   });
 
   const waLink = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : null;

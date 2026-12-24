@@ -199,8 +199,10 @@ export default async function OrderDetailPage({ params }: { params: { id: string
     namaPic: o.customers?.nama_pic,
     company: company.nama,
     woNo: o.work_order_no,
-    trackUrl: `${SITE}/track/${o.id}`,
-    approvalUrl: `${SITE}/approval/${o.id}`,
+    site: SITE,
+    id: o.id,
+    resi: orderResi,
+    kurir: orderKurir,
   });
   const accWaLink = accPhone ? `https://wa.me/${accPhone}?text=${encodeURIComponent(accMsg)}` : null;
 
@@ -215,6 +217,8 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           <div className="flex flex-wrap gap-2">
             <WaButton phone={o.customers?.whatsapp ?? null} text={waText} label="💬 Kirim ke WhatsApp" variant="plain" />
             <SendLinksWA orderId={o.id} waLink={accWaLink} gatewayOn={waGatewayOn} />
+            <CopyLinkButton path={`/wo/${o.id}`} label="🔗 Link WO" />
+            <CopyLinkButton path={`/invoice/${o.id}`} label="🔗 Link Invoice" />
             <CopyLinkButton path={`/track/${o.id}`} label="🔗 Link Status" />
             {canManage && <PaymentForm orderId={o.id} sisa={sisa} />}
             <OrderActions orderId={o.id} status={o.status} nextLabel={nextLabel} canManage={canManage} />

@@ -88,9 +88,19 @@ export default async function TrackPage({ params }: { params: { id: string } }) 
 
           {(row.resi || row.kurir) && (
             <div className="mt-4 rounded-xl border border-[#c3d8f3] bg-[#eef5ff] px-4 py-3 text-[13px]">
-              <div className="font-bold text-[#235aa8]">📦 Pengiriman</div>
+              <div className="font-bold text-[#235aa8]">📦 Pengiriman & Lacak Paket</div>
               {row.kurir && <div className="mt-0.5">Kurir: <b>{row.kurir}</b></div>}
               {row.resi && <div>No. Resi: <b>{row.resi}</b></div>}
+              {row.resi && (
+                <a
+                  href={`https://cekresi.com/?noresi=${encodeURIComponent(String(row.resi))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#235aa8] px-3 py-1.5 text-[12.5px] font-bold text-white"
+                >
+                  🚚 Lacak Paket Sekarang
+                </a>
+              )}
             </div>
           )}
 
