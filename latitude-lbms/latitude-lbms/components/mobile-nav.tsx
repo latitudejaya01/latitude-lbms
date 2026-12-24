@@ -16,7 +16,8 @@ export function MobileNav({ items }: { items: NavItem[] }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Buka menu"
-        className="-ml-1 mr-1 flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-[var(--border)] text-ink hover:bg-[var(--elev)] md:hidden"
+        style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+        className="relative z-10 -ml-1 mr-1 flex h-10 w-10 flex-none items-center justify-center rounded-lg border border-[var(--border)] text-ink active:bg-[var(--elev)] hover:bg-[var(--elev)] md:hidden"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
           <line x1="4" y1="7" x2="20" y2="7" />

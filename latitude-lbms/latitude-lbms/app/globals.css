@@ -131,8 +131,10 @@ a, tr, .label, input, select, textarea { transition: color .15s ease, background
 }
 
 /* ============ RESPONSIF MOBILE ============ */
-/* Cegah seluruh halaman melebar ke samping di HP */
-html, body { overflow-x: hidden; max-width: 100%; }
+/* Cegah seluruh halaman melebar ke samping di HP.
+   Pakai "clip", BUKAN "hidden": "hidden" membuat html/body jadi scroll-container
+   dan di Safari iOS bikin header sticky (termasuk tombol menu) tidak bisa disentuh. */
+html, body { overflow-x: clip; }
 
 /* Semua tabel bisa digeser horizontal di layar kecil (tanpa merusak layout) */
 @media (max-width: 860px) {
