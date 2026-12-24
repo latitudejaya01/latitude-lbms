@@ -9,7 +9,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   const sections = Array.from(new Set(items.map((i) => i.section)));
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col bg-navy text-[#cdd7e6] md:flex">
+    <aside className="sidebar-glass fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col text-[#cdd7e6] md:flex">
       <div className="flex items-center gap-3 border-b border-white/10 px-[18px] py-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/latitude-logo-white.png" alt="Latitude" className="h-9 w-auto" />

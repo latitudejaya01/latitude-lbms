@@ -26,7 +26,7 @@ async function notifCount(): Promise<number> {
 export async function Topbar({ title, subtitle, profile }: { title: string; subtitle?: string; profile: Profile }) {
   const count = await notifCount();
   return (
-    <header className="sticky top-0 z-30 flex h-[60px] items-center gap-3 border-b border-[var(--border)] bg-[var(--topbar-bg)] px-4 backdrop-blur md:gap-4 md:px-6">
+    <header className="topbar-glass sticky top-0 z-30 flex h-[60px] items-center gap-3 border-b border-[var(--border)] bg-[var(--topbar-bg)] px-4 backdrop-blur md:gap-4 md:px-6">
       <MobileNav items={navForRole(profile.role)} />
       <div className="min-w-0 font-extrabold">
         <div className="truncate text-[15px] leading-tight md:text-[17px]">{title}</div>
