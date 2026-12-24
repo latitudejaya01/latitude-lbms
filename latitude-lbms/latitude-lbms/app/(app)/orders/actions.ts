@@ -281,6 +281,46 @@ export async function addPayment(
   return { ok: true };
 }
 
+export async function updatePayment(
+  id: string,
+  orderId: string,
+  data: { type: string; amount: number; method: string; paid_at: string; notes?: string }
+) {
+  const supabase = createClient();
+  if (!id) return { error: "Data pembayaran tidak valid." };
+  if (!data.amount || data.amount <= 0) return { error: "Nominal pembayaran harus lebih dari 0." };
+  const { error } = await supabase
+    .from("payments")
+    .update({
+      type: data.type || "dp",
+      amount: data.amount,
+      method: data.method || "transfer",
+      paid_at: data.paid_at || new Date().toISOString().slice(0, 10),
+      notes: data.notes ?? null,
+    })
+    .eq("id", id);
+  if (error) return { error: error.message };
+  await logActivity("ubah", "pembayaran", `Pembayaran diubah: ${(data.type || "dp").toUpperCase()} Rp ${data.amount.toLocaleString("id-ID")}`);
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/orders");
+  revalidatePath("/dashboard");
+  revalidatePath("/finance");
+  return { ok: true };
+}
+
+export async function deletePayment(id: string, orderId: string) {
+  const supabase = createClient();
+  if (!id) return { error: "Data pembayaran tidak valid." };
+  const { error } = await supabase.from("payments").delete().eq("id", id);
+  if (error) return { error: error.message };
+  await logActivity("hapus", "pembayaran", "Pembayaran dihapus");
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/orders");
+  revalidatePath("/dashboard");
+  revalidatePath("/finance");
+  return { ok: true };
+}
+
 export async function saveDesign(
   orderId: string,
   data: { design_url: string; design_version: string; design_note: string; spec_note: string }

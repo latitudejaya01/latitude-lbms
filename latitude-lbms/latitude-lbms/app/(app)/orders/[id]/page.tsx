@@ -7,6 +7,7 @@ import { OrderActions } from "@/components/order-actions";
 import { NameListEditor } from "@/components/name-list-editor";
 import { DesignUploader } from "@/components/design-uploader";
 import { PaymentForm } from "@/components/payment-form";
+import { PaymentRowActions } from "@/components/payment-row-actions";
 import { WaButton } from "@/components/wa-button";
 import { WaTemplates } from "@/components/wa-templates";
 import { OrderNotes, type OrderNote } from "@/components/order-notes";
@@ -324,8 +325,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                       <td className="py-2 capitalize">{p.type}</td>
                       <td className="py-2 text-ink-3">{tgl(p.paid_at)}</td>
                       <td className="py-2 text-right font-bold text-[#167a42]">{rp(p.amount)}</td>
-                      <td className="py-2 text-right">
-                        <Link href={`/print/kuitansi/${p.id}`} target="_blank" className="text-[11.5px] font-semibold text-teal-2 hover:underline">⎙ Kuitansi</Link>
+                      <td className="py-2 text-right whitespace-nowrap">
+                        {canManage && <PaymentRowActions p={p} orderId={o.id} />}
+                        <Link href={`/print/kuitansi/${p.id}`} target="_blank" className="ml-2 text-[11.5px] font-semibold text-teal-2 hover:underline">⎙ Kuitansi</Link>
                       </td>
                     </tr>
                   ))}
