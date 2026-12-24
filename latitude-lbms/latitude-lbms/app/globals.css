@@ -129,3 +129,27 @@ a, tr, .label, input, select, textarea { transition: color .15s ease, background
   .chart-line { stroke-dashoffset: 0 !important; }
   .chart-area, .chart-dot { opacity: 1 !important; }
 }
+
+/* ============ RESPONSIF MOBILE ============ */
+/* Cegah seluruh halaman melebar ke samping di HP */
+html, body { overflow-x: hidden; max-width: 100%; }
+
+/* Semua tabel bisa digeser horizontal di layar kecil (tanpa merusak layout) */
+@media (max-width: 860px) {
+  div:has(> table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  div:has(> table) > table {
+    width: max-content;
+    min-width: 100%;
+  }
+  /* Padding halaman lebih ringkas di HP */
+  .p-6 { padding: 1rem !important; }
+  /* Judul besar sedikit dikecilkan */
+  .text-\[20px\] { font-size: 18px !important; }
+}
+
+/* Gambar & media tidak melebihi lebar container */
+img, svg, video, canvas { max-width: 100%; }
