@@ -6,6 +6,7 @@ import { Topbar } from "@/components/topbar";
 import { AddPayment } from "@/components/add-payment";
 import { AddExpense } from "@/components/add-expense";
 import { DeleteFinanceButton } from "@/components/delete-finance-button";
+import { EditExpenseButton } from "@/components/edit-expense-button";
 import { rp, rpc, tgl } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -126,7 +127,7 @@ export default async function FinancePage() {
                       <td className="px-[14px] py-2.5">{e.description || e.kategori}{buktiById.get(e.id) && <a href={buktiById.get(e.id)!} target="_blank" rel="noreferrer" className="ml-2 text-[11px] font-bold text-teal-2 hover:underline">📎 bukti</a>}</td>
                       <td className="px-[14px] py-2.5 text-ink-3">{tgl(e.expense_date)}</td>
                       <td className="px-[14px] py-2.5 text-right font-bold text-[#cf3b43]">{rp(e.amount)}</td>
-                      <td className="px-[14px] py-2.5 text-right"><DeleteFinanceButton id={e.id} kind="expense" /></td>
+                      <td className="px-[14px] py-2.5 text-right whitespace-nowrap"><EditExpenseButton e={e} /><DeleteFinanceButton id={e.id} kind="expense" /></td>
                     </tr>
                   ))}
                   {f.expenses.length === 0 && <tr><td className="px-[14px] py-8 text-center text-ink-3" colSpan={4}>Belum ada pengeluaran.</td></tr>}

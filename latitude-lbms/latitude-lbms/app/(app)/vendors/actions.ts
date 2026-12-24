@@ -30,6 +30,23 @@ export async function deleteVendor(id: string) {
   return { ok: true };
 }
 
+export async function updateVendor(id: string, formData: FormData) {
+  await requireProfile();
+  const supabase = createClient();
+  const nama = String(formData.get("nama") || "").trim();
+  if (!id || !nama) return { error: "Nama vendor wajib diisi." };
+  const { error } = await supabase.from("vendors").update({
+    nama,
+    whatsapp: String(formData.get("whatsapp") || "").trim() || null,
+    spesialisasi: String(formData.get("spesialisasi") || "").trim() || null,
+    kota: String(formData.get("kota") || "").trim() || null,
+    catatan: String(formData.get("catatan") || "").trim() || null,
+  }).eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/vendors");
+  return { ok: true };
+}
+
 export async function addVendorPayment(formData: FormData) {
   await requireProfile();
   const supabase = createClient();

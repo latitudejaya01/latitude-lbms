@@ -23,7 +23,7 @@ export default async function VendorsPage() {
   for (const o of orders ?? []) jobsBy.set((o as any).vendor_id, (jobsBy.get((o as any).vendor_id) ?? 0) + 1);
 
   const rows: VendorRow[] = (vendors ?? []).map((v: any) => ({
-    id: v.id, nama: v.nama, whatsapp: v.whatsapp, spesialisasi: v.spesialisasi, kota: v.kota,
+    id: v.id, nama: v.nama, whatsapp: v.whatsapp, spesialisasi: v.spesialisasi, kota: v.kota, catatan: v.catatan ?? "",
     totalPaid: paidBy.get(v.id) ?? 0, jobs: jobsBy.get(v.id) ?? 0,
   }));
 

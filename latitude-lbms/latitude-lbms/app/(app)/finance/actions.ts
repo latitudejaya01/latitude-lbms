@@ -38,6 +38,25 @@ export async function deletePayment(id: string) {
   return { ok: true };
 }
 
+export async function updateExpense(id: string, formData: FormData) {
+  const supabase = createClient();
+  const amount = Number(formData.get("amount") || 0);
+  const kategori = String(formData.get("kategori") || "");
+  if (!id || !amount || !kategori) return { error: "Kategori & nominal wajib diisi." };
+  const { error } = await supabase.from("expenses").update({
+    kategori,
+    description: String(formData.get("description") || "") || "-",
+    amount,
+    method: String(formData.get("method") || "transfer"),
+    expense_date: String(formData.get("expense_date") || new Date().toISOString().slice(0, 10)),
+  }).eq("id", id);
+  if (error) return { error: error.message };
+  await logActivity("ubah", "pengeluaran", `Pengeluaran diubah: Rp ${amount.toLocaleString("id-ID")}`);
+  revalidatePath("/finance");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
 export async function deleteExpense(id: string) {
   const supabase = createClient();
   const { error } = await supabase.from("expenses").delete().eq("id", id);
