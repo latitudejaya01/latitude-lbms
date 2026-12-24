@@ -34,6 +34,9 @@ export default function DaftarCustomerPage() {
   const [wa, setWa] = useState("");
   const [sumber, setSumber] = useState("");
   const [produk, setProduk] = useState("");
+  useEffect(() => {
+    try { const p = new URLSearchParams(window.location.search).get("produk"); if (p) setProduk(p); } catch { /* ignore */ }
+  }, []);
   const [jumlah, setJumlah] = useState("");
   const [harga, setHarga] = useState("");
   const [bahan, setBahan] = useState("");

@@ -6,6 +6,9 @@ import { Topbar } from "@/components/topbar";
 import { EditCustomer } from "@/components/edit-customer";
 import { WaButton } from "@/components/wa-button";
 import { FollowUpPanel } from "@/components/followup-panel";
+import { CopyLinkButton } from "@/components/copy-link-button";
+import { CopyTextButton } from "@/components/copy-text-button";
+import { loyaltyTier } from "@/lib/loyalty";
 import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
 import type { Customer } from "@/lib/types";
@@ -68,6 +71,31 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
         </div>
         <h2 className="mb-4 text-[20px] font-extrabold">Edit Customer</h2>
         <EditCustomer customer={c} />
+
+        <div className="mt-6 card flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {(() => { const t = loyaltyTier(totalBelanja); return (
+              <span className="rounded-full px-3 py-1.5 text-[12.5px] font-extrabold text-white" style={{ background: t.color }}>{t.emoji} {t.name}</span>
+            ); })()}
+            <div className="text-[12px] text-ink-2">Total belanja <b className="text-ink">{rp(totalBelanja)}</b> · {orders.length} order</div>
+          </div>
+          <CopyLinkButton path={`/portal/${c.id}`} label="🔗 Link Portal Pelanggan" />
+        </div>
+
+        <div className="mt-3 card">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wide text-ink-3">Kode Referral</div>
+              <div className="text-[16px] font-extrabold text-teal-2">{c.customer_code}</div>
+            </div>
+            <CopyTextButton
+              className="btn btn-teal text-[12px]"
+              label="📋 Salin ajakan referral"
+              text={`Halo! Aku langganan konveksi di ${company.nama}. Kalau kamu mau pesan (seragam, jersey, kaos, dll), pakai kode referral *${c.customer_code}* ya biar sama-sama dapat benefit 🙌 Pesan di: latitude-lbms.vercel.app/daftar`}
+            />
+          </div>
+          <p className="mt-2 text-[11px] text-ink-3">Bagikan kode ini ke customer agar mereka mengajak teman. Sebutkan kodenya saat teman memesan untuk dicatat sebagai referral.</p>
+        </div>
 
         <div className="mt-6">
           <h3 className="mb-2 text-[14.5px] font-extrabold">Follow-up WhatsApp</h3>

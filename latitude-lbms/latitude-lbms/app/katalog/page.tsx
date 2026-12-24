@@ -58,6 +58,7 @@ export default async function KatalogPage() {
                       <div className="p-3">
                         <div className="text-[14px] font-bold text-[#1b2434]">{p.nama}</div>
                         <div className="mt-1 text-[13px] font-extrabold text-[#1b8f80]">{p.base_price > 0 ? <>mulai {rp(p.base_price)}</> : "Hubungi kami"}</div>
+                        <a href={`/daftar?produk=${encodeURIComponent(p.nama)}`} className="mt-2 block rounded-lg bg-[#2bb6a3] py-1.5 text-center text-[12.5px] font-extrabold text-[#06201c]">Pesan →</a>
                       </div>
                     </div>
                   );

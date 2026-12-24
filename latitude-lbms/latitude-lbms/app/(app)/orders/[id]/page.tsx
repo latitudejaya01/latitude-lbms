@@ -23,6 +23,7 @@ import { OrderHeaderEditor } from "@/components/order-header-editor";
 import { CostForm, type CostRow } from "@/components/cost-form";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { SendLinksWA } from "@/components/send-links-wa";
+import { QcPanel } from "@/components/qc-panel";
 import { normalizePhone } from "@/lib/phone";
 import { buildAccMessage } from "@/lib/wa-messages";
 import { InvoiceTerms } from "@/components/invoice-terms";
@@ -130,6 +131,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   const { data: shipRow } = await supabase.from("orders").select("resi, kurir").eq("id", params.id).maybeSingle();
   const orderResi = (shipRow as any)?.resi ?? null;
   const orderKurir = (shipRow as any)?.kurir ?? null;
+
+  // Data QC (toleran: kolom 0023)
+  const { data: qcData } = await supabase.from("orders").select("qc_checklist, qc_status, qc_note").eq("id", params.id).maybeSingle();
 
   // Status approval desain (toleran: kolom baru 0020)
   const { data: apRow } = await supabase.from("orders").select("design_status, design_customer_note").eq("id", params.id).maybeSingle();
@@ -435,6 +439,10 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             overrideNote={overrideNote}
             canManage={canManage}
           />
+        </div>
+
+        <div className="mt-4">
+          <QcPanel orderId={o.id} savedChecklist={qcData?.qc_checklist ?? null} savedStatus={qcData?.qc_status ?? null} savedNote={qcData?.qc_note ?? null} />
         </div>
 
         {canManage && (
