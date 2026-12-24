@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { PayOnline } from "@/components/pay-online";
 
 const rp = (n: number) => "Rp " + Math.round(Number(n ?? 0)).toLocaleString("id-ID");
 const fmtDate = (s: string | null) => {
@@ -106,6 +107,9 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
               ))}
             </div>
           )}
+
+          {/* Bayar online (Midtrans) — tampil bila diaktifkan */}
+          {!lunas && <PayOnline orderId={params.id} total={total} paid={paid} />}
 
           {/* Bank */}
           {!lunas && (row.bank_name || row.bank_no) && (
