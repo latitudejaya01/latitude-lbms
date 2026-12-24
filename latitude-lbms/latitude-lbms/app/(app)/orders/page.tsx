@@ -6,6 +6,9 @@ import { OrdersTable, type OrderRow } from "@/components/orders-table";
 import { ExportListButton } from "@/components/export-list-button";
 import { getActiveProducts } from "@/lib/catalog";
 import { type Order } from "@/lib/types";
+import { getCompany } from "@/lib/company";
+import { normalizePhone } from "@/lib/phone";
+import { buildAccMessage } from "@/lib/wa-messages";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +19,7 @@ export default async function OrdersPage() {
   const [{ data: orders }, { data: customers }, products, { data: payments }] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, work_order_no, status, order_date, deadline, total, notes, customers(instansi, nama_pic)")
+      .select("id, work_order_no, status, order_date, deadline, total, notes, customers(instansi, nama_pic, whatsapp)")
       .order("order_date", { ascending: false }),
     supabase.from("customers").select("id, instansi, nama_pic").order("created_at", { ascending: false }),
     getActiveProducts(),
@@ -27,17 +30,31 @@ export default async function OrdersPage() {
   const paidByOrder = new Map<string, number>();
   for (const p of (payments ?? []) as any[]) paidByOrder.set(p.order_id, (paidByOrder.get(p.order_id) ?? 0) + Number(p.amount ?? 0));
 
-  const orderRows: OrderRow[] = rows.map((o) => ({
-    id: o.id,
-    work_order_no: o.work_order_no,
-    status: o.status,
-    total: Number(o.total ?? 0),
-    paid: paidByOrder.get(o.id) ?? 0,
-    deadline: o.deadline ?? null,
-    nama: (o.customers?.nama_pic ?? "") as string,
-    instansi: (o.customers?.instansi ?? "") as string,
-    catatan: (o.notes ?? "") as string,
-  }));
+  const company = await getCompany();
+  const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://latitude-lbms.vercel.app";
+
+  const orderRows: OrderRow[] = rows.map((o) => {
+    const phone = normalizePhone((o.customers as any)?.whatsapp);
+    const msg = buildAccMessage({
+      namaPic: o.customers?.nama_pic,
+      company: company.nama,
+      woNo: o.work_order_no,
+      trackUrl: `${SITE}/track/${o.id}`,
+      approvalUrl: `${SITE}/approval/${o.id}`,
+    });
+    return {
+      id: o.id,
+      work_order_no: o.work_order_no,
+      status: o.status,
+      total: Number(o.total ?? 0),
+      paid: paidByOrder.get(o.id) ?? 0,
+      deadline: o.deadline ?? null,
+      nama: (o.customers?.nama_pic ?? "") as string,
+      instansi: (o.customers?.instansi ?? "") as string,
+      catatan: (o.notes ?? "") as string,
+      waLink: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : null,
+    };
+  });
   const custOpts = (customers ?? []).map((c: any) => ({
     id: c.id as string,
     label: (c.instansi || c.nama_pic) as string,
@@ -88,7 +105,7 @@ export default async function OrdersPage() {
           </div>
         </div>
 
-        <OrdersTable rows={orderRows} />
+        <OrdersTable rows={orderRows} showWa />
       </div>
     </>
   );

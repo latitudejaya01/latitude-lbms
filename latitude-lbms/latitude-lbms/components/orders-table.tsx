@@ -15,6 +15,7 @@ export type OrderRow = {
   nama: string;
   instansi: string;
   catatan: string;
+  waLink?: string | null;
 };
 
 function bayarStatus(total: number, paid: number): { key: string; label: string; cls: string } {
@@ -41,7 +42,7 @@ function DeadlineBadge({ deadline, status }: { deadline: string | null; status: 
   );
 }
 
-export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; showTotal?: boolean }) {
+export function OrdersTable({ rows, showTotal = true, showWa = false }: { rows: OrderRow[]; showTotal?: boolean; showWa?: boolean }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [bayar, setBayar] = useState("");
@@ -97,6 +98,7 @@ export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; show
               <th className="px-[14px] py-3">Bayar</th>
               {showTotal && <th className="px-[14px] py-3 text-right">Total</th>}
               <th className="px-[14px] py-3">Deadline</th>
+              {showWa && <th className="px-[14px] py-3 text-center">Kirim WA</th>}
             </tr>
           </thead>
           <tbody>
@@ -118,11 +120,29 @@ export function OrdersTable({ rows, showTotal = true }: { rows: OrderRow[]; show
                 <td className="px-[14px] py-3"><span className={"badge " + bs.cls}>{bs.label}</span></td>
                 {showTotal && <td className="px-[14px] py-3 text-right font-bold">{rp(o.total)}</td>}
                 <td className="px-[14px] py-3 text-[12px]"><DeadlineBadge deadline={o.deadline} status={o.status} /></td>
+                {showWa && (
+                  <td className="px-[14px] py-3 text-center">
+                    {o.waLink ? (
+                      <a
+                        href={o.waLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="btn btn-teal !px-2.5 !py-1 text-[11px]"
+                        title="Kirim link status & approval desain ke WA customer"
+                      >
+                        📲 WA
+                      </a>
+                    ) : (
+                      <span className="text-[11px] text-ink-3" title="Nomor WA customer belum diisi">—</span>
+                    )}
+                  </td>
+                )}
               </tr>
             );})}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={showTotal ? 7 : 6} className="px-[14px] py-10 text-center text-ink-3">
+                <td colSpan={6 + (showTotal ? 1 : 0) + (showWa ? 1 : 0)} className="px-[14px] py-10 text-center text-ink-3">
                   {rows.length === 0 ? "Belum ada order. Klik “Order Baru”." : "Tidak ada order yang cocok dengan pencarian."}
                 </td>
               </tr>
