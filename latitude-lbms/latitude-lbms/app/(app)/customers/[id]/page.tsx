@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { EditCustomer } from "@/components/edit-customer";
 import { WaButton } from "@/components/wa-button";
+import { FollowUpPanel } from "@/components/followup-panel";
 import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
 import type { Customer } from "@/lib/types";
@@ -34,6 +35,20 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
   const orders = (orderData ?? []) as { id: string; work_order_no: string; status: string; order_date: string; deadline: string | null; total: number }[];
   const totalBelanja = orders.reduce((a, o) => a + Number(o.total ?? 0), 0);
 
+  // Data follow-up (toleran: kolom baru 0022)
+  const { data: fu } = await supabase.from("customers").select("last_follow_up, next_follow_up, follow_up_note").eq("id", params.id).maybeSingle();
+  const followUpC = {
+    id: c.id,
+    nama_pic: c.nama_pic,
+    instansi: c.instansi ?? null,
+    whatsapp: c.whatsapp ?? null,
+    produk_minat: (c as any).produk_minat ?? null,
+    status: c.status,
+    last_follow_up: (fu as any)?.last_follow_up ?? null,
+    next_follow_up: (fu as any)?.next_follow_up ?? null,
+    follow_up_note: (fu as any)?.follow_up_note ?? null,
+  };
+
   const company = await getCompany();
   const waText =
     `Halo ${c.nama_pic || "Kak"} 👋\n\nDari *${company.nama}*. ` +
@@ -53,6 +68,11 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
         </div>
         <h2 className="mb-4 text-[20px] font-extrabold">Edit Customer</h2>
         <EditCustomer customer={c} />
+
+        <div className="mt-6">
+          <h3 className="mb-2 text-[14.5px] font-extrabold">Follow-up WhatsApp</h3>
+          <FollowUpPanel c={followUpC} company={company.nama} />
+        </div>
 
         <div className="mt-6 card">
           <div className="flex items-center justify-between border-b border-[var(--border)] px-[18px] py-[15px]">

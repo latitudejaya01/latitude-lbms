@@ -4,16 +4,18 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/company";
 import { Topbar } from "@/components/topbar";
 import { FollowUpPanel, type FollowUpCustomer } from "@/components/followup-panel";
+import { KATEGORI_CUSTOMER } from "@/lib/jenis";
 
 export const dynamic = "force-dynamic";
 
 const COLS = "id, nama_pic, instansi, whatsapp, produk_minat, status, last_follow_up, next_follow_up, follow_up_note";
 
-export default async function FollowUpPage() {
+export default async function FollowUpPage({ searchParams }: { searchParams: { kat?: string } }) {
   const profile = await requireProfile();
   if (!["owner", "sales", "marketing"].includes(profile.role)) redirect("/dashboard");
   const supabase = createClient();
   const company = await getCompany();
+  const activeKat = searchParams?.kat || "";
 
   // Toleran bila kolom follow-up belum dibuat (SQL 0022 belum dijalankan)
   let custs: FollowUpCustomer[] = [];
@@ -28,6 +30,14 @@ export default async function FollowUpPage() {
       custs = (data ?? []) as any[];
     }
   }
+
+  // Kategori per customer (toleran: kolom 0018)
+  const katMap = new Map<string, string | null>();
+  { const { data: kd } = await supabase.from("customers").select("id, kategori"); for (const k of (kd ?? []) as any[]) katMap.set(k.id, k.kategori ?? null); }
+  const presentKats = KATEGORI_CUSTOMER.filter((k) => Array.from(katMap.values()).includes(k));
+
+  // Terapkan filter kategori
+  if (activeKat) custs = custs.filter((c) => (katMap.get(c.id) || "") === activeKat);
 
   const today = new Date().toISOString().slice(0, 10);
   const used = new Set<string>();
@@ -66,6 +76,16 @@ export default async function FollowUpPage() {
           <h2 className="text-[20px] font-extrabold">Follow-up Customer</h2>
           <p className="text-[13px] text-ink-3">Pilih template chat yang pas → kirim via WhatsApp 1 ketukan → catat hasilnya biar tidak ada yang terlewat.</p>
         </div>
+
+        {presentKats.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11.5px] font-bold uppercase tracking-wide text-ink-3">Kategori:</span>
+            <a href="/follow-up" className={"rounded-full px-3 py-1 text-[12px] font-semibold " + (!activeKat ? "bg-[var(--navy)] text-white" : "border border-[var(--line)] text-ink-2 hover:bg-[var(--soft)]")}>Semua</a>
+            {presentKats.map((k) => (
+              <a key={k} href={`/follow-up?kat=${encodeURIComponent(k)}`} className={"rounded-full px-3 py-1 text-[12px] font-semibold " + (activeKat === k ? "bg-[var(--navy)] text-white" : "border border-[var(--line)] text-ink-2 hover:bg-[var(--soft)]")}>{k}</a>
+            ))}
+          </div>
+        )}
 
         {needSql && (
           <div className="mb-4 rounded-xl border border-[#f0d7a0] bg-[#fdf6e7] px-4 py-3 text-[12.5px] text-[#8a6412]">
