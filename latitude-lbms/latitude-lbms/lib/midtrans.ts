@@ -35,7 +35,14 @@ export async function createSnap(opts: { orderId: string; gross: number; name?: 
 }
 
 export function verifySignature(orderId: string, statusCode: string, grossAmount: string, signature: string): boolean {
-  const key = serverKey();
-  const h = crypto.createHash("sha512").update(orderId + statusCode + grossAmount + key).digest("hex");
-  return h === signature;
+  // Midtrans baru menandatangani notifikasi dengan Signature Secret Key; sistem lama pakai Server Key.
+  // Coba keduanya agar kompatibel.
+  const candidates = [process.env.MIDTRANS_SIGNATURE_KEY, process.env.MIDTRANS_SERVER_KEY]
+    .map((k) => (k || "").trim())
+    .filter(Boolean);
+  for (const key of candidates) {
+    const h = crypto.createHash("sha512").update(orderId + statusCode + grossAmount + key).digest("hex");
+    if (h === signature) return true;
+  }
+  return false;
 }
