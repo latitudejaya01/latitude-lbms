@@ -29,7 +29,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(localStorage.getItem('lbms-theme')==='light')document.documentElement.classList.add('light');}catch(e){}",
+              "try{var t=localStorage.getItem('lbms-theme');if(t==='light'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches))document.documentElement.classList.add('light');}catch(e){}",
           }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

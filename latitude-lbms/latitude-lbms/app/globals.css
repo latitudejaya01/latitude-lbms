@@ -10,36 +10,36 @@
   --grad1: #16233c;
   --grad2: #10243a;
   --surface: #111a2c;
-  --elev: #141d31;
+  --elev: #152036;
   --field: #0e1626;
   --subtle: #0f1829;
   --track: #1a2439;
-  --border: #222c40;
-  --border-strong: #2a3650;
-  --text-1: #e6ebf3;
+  --border: #1f2b42;
+  --border-strong: #2c3a56;
+  --text-1: #e8edf5;
   --text-2: #a7b4c8;
   --text-3: #7f8ea6;
-  --topbar-bg: rgba(14, 22, 38, 0.7);
-  --card-shadow: inset 0 1px 0 rgba(255,255,255,.03), 0 12px 32px -14px rgba(0,0,0,.7);
+  --topbar-bg: rgba(11, 19, 34, 0.72);
+  --card-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 16px 36px -18px rgba(0,0,0,.72);
   --scroll-thumb: #27344d;
 }
 
 html.light {
-  --bg: #eef1f6;
-  --grad1: #e3edfb;
-  --grad2: #e8f6f1;
+  --bg: #eef2f7;
+  --grad1: #e4edfa;
+  --grad2: #e6f6f1;
   --surface: #ffffff;
   --elev: #ffffff;
   --field: #ffffff;
-  --subtle: #f6f8fb;
+  --subtle: #f4f7fb;
   --track: #e9edf3;
-  --border: #e6eaf0;
-  --border-strong: #d3dae5;
-  --text-1: #1b2434;
-  --text-2: #5a6679;
-  --text-3: #8a94a6;
-  --topbar-bg: rgba(246, 248, 251, 0.82);
-  --card-shadow: 0 1px 2px rgba(16,24,40,.06), 0 10px 26px -16px rgba(16,24,40,.22);
+  --border: #dde4ec;
+  --border-strong: #ccd6e2;
+  --text-1: #0e1726;
+  --text-2: #5d6b80;
+  --text-3: #90a0b5;
+  --topbar-bg: rgba(255, 255, 255, 0.82);
+  --card-shadow: 0 1px 2px rgba(14,23,38,.05), 0 12px 30px -18px rgba(14,23,38,.20);
   --scroll-thumb: #cdd5e1;
 }
 
@@ -89,7 +89,18 @@ h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: .2px; }
   .input::placeholder { color: var(--text-3); }
   .label { @apply text-[12.5px] font-semibold text-[var(--text-2)]; }
   .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-[11.5px] font-bold; }
+  .delta { @apply inline-flex items-center gap-0.5 rounded-full px-2 py-[2px] text-[11px] font-extrabold; }
 }
+
+/* Chip indikator naik/turun (untuk KPI) */
+.delta-up { background: rgba(22,163,74,.12); color: #16a34a; }
+.delta-down { background: rgba(207,59,67,.13); color: #cf3b43; }
+.delta-flat { background: var(--track); color: var(--text-3); }
+html.light .delta-up { background: rgba(22,163,74,.10); }
+
+/* Aksen teal tipis di judul kartu statistik */
+.stat-accent { position: relative; }
+.stat-accent::before { content:""; position:absolute; left:0; top:14px; bottom:14px; width:3px; border-radius:3px; background: var(--teal, #2bb6a3); opacity:.85; }
 
 /* ---- Animasi elegan ---- */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

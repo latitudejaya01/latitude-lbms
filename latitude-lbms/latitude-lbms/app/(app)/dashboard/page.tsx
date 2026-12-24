@@ -42,6 +42,25 @@ export default async function DashboardPage() {
   const aktif = rows.filter((o) => !DELIVERED.includes(o.status) && o.status !== "inquiry" && o.status !== "konsultasi").length;
   const selesai = rows.filter((o) => DELIVERED.includes(o.status)).length;
 
+  // Indikator bulan ini vs bulan lalu (data asli)
+  const _now = new Date();
+  const _mk = (d: string) => (d || "").slice(0, 7);
+  const thisMonth = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}`;
+  const _lm = new Date(_now.getFullYear(), _now.getMonth() - 1, 1);
+  const lastMonth = `${_lm.getFullYear()}-${String(_lm.getMonth() + 1).padStart(2, "0")}`;
+  const omzetThis = rows.filter((o) => _mk(o.order_date as string) === thisMonth).reduce((a, o) => a + Number(o.total ?? 0), 0);
+  const omzetLast = rows.filter((o) => _mk(o.order_date as string) === lastMonth).reduce((a, o) => a + Number(o.total ?? 0), 0);
+  const orderThis = rows.filter((o) => _mk(o.order_date as string) === thisMonth).length;
+  const orderLast = rows.filter((o) => _mk(o.order_date as string) === lastMonth).length;
+  type Delta = { dir: "up" | "down" | "flat"; text: string };
+  const pct = (cur: number, prev: number): Delta => {
+    if (prev <= 0) return cur > 0 ? { dir: "up", text: "baru" } : { dir: "flat", text: "0%" };
+    const d = Math.round(((cur - prev) / prev) * 100);
+    return { dir: d > 0 ? "up" : d < 0 ? "down" : "flat", text: (d > 0 ? "+" : "") + d + "%" };
+  };
+  const omzetDelta = pct(omzetThis, omzetLast);
+  const orderDelta = pct(orderThis, orderLast);
+
   // Keuangan hanya untuk Owner
   const fin = isOwner ? await getFinance() : null;
   const company = isOwner ? await getCompany() : null;
@@ -62,10 +81,10 @@ export default async function DashboardPage() {
       ]
     : [];
 
-  const kpis: { label: string; value: string; tone: string }[] = [
-    ...(isOwner ? [{ label: "Total Penjualan (Omzet)", value: rpc(omzet), tone: "text-teal-2" }] : []),
+  const kpis: { label: string; value: string; tone: string; delta?: Delta }[] = [
+    ...(isOwner ? [{ label: "Total Penjualan (Omzet)", value: rpc(omzet), tone: "text-teal-2", delta: omzetDelta }] : []),
     ...(isOwner ? [{ label: "Pendapatan Diakui", value: rpc(pendapatanDiakui), tone: "text-[#2f6fd0]" }] : []),
-    { label: "Order Berjalan", value: String(aktif), tone: "text-ink" },
+    { label: "Order Berjalan", value: String(aktif), tone: "text-ink", delta: orderDelta },
     { label: "Order Selesai", value: String(selesai), tone: "text-teal-2" },
     { label: "Total Customer", value: String(custCount ?? 0), tone: "text-ink" },
     { label: "Calon Customer (lead)", value: String(leadCount ?? 0), tone: "text-[#c7891a]" },
@@ -174,9 +193,17 @@ export default async function DashboardPage() {
 
         <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
           {kpis.map((k) => (
-            <div key={k.label} className="card p-[18px]">
-              <div className="text-[12.5px] font-bold text-ink-2">{k.label}</div>
-              <div className={"mt-2.5 text-[23px] font-extrabold " + k.tone}>{k.value}</div>
+            <div key={k.label} className="card stat-accent p-[18px] pl-[22px]">
+              <div className="text-[11.5px] font-bold uppercase tracking-wide text-ink-3">{k.label}</div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div className={"text-[23px] font-extrabold leading-none " + k.tone}>{k.value}</div>
+                {k.delta && (
+                  <span className={"delta " + (k.delta.dir === "up" ? "delta-up" : k.delta.dir === "down" ? "delta-down" : "delta-flat")}>
+                    {k.delta.dir === "up" ? "▲" : k.delta.dir === "down" ? "▼" : "•"} {k.delta.text}
+                  </span>
+                )}
+              </div>
+              {k.delta && <div className="mt-1 text-[10.5px] text-ink-3">vs bulan lalu</div>}
             </div>
           ))}
         </div>
