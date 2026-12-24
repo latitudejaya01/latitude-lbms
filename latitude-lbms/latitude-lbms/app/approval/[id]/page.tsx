@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function ApprovalPage({ params }: { params: { id: string } }) {
   const [row, setRow] = useState<any>(null);
+  const [gallery, setGallery] = useState<{ url: string; filename: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -17,6 +18,10 @@ export default function ApprovalPage({ params }: { params: { id: string } }) {
         const supabase = createClient();
         const { data } = await supabase.rpc("get_public_approval", { p_id: params.id });
         setRow(Array.isArray(data) ? data[0] : data);
+      } catch { /* ignore */ }
+      try {
+        const res = await fetch(`/api/public/order-designs?id=${encodeURIComponent(params.id)}`);
+        if (res.ok) { const j = await res.json(); setGallery(Array.isArray(j?.designs) ? j.designs : []); }
       } catch { /* ignore */ }
       setLoading(false);
     })();
@@ -60,11 +65,23 @@ export default function ApprovalPage({ params }: { params: { id: string } }) {
         </div>
         <div className="rounded-2xl bg-white p-5 shadow-2xl">
           <p className="mb-3 text-[13px] text-[#4a5568]">Mohon cek desain/mockup di bawah. Kalau sudah sesuai, klik <b>Setuju</b> agar kami lanjut produksi. Kalau ada yang perlu diubah, tulis di catatan lalu klik <b>Minta Revisi</b>.</p>
-          <div className="mb-3 flex min-h-[220px] items-center justify-center overflow-hidden rounded-xl border border-[#e7eaf0] bg-[#f4f6f9]">
-            {row.design_url
-              ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={row.design_url} alt="Desain" className="max-h-[420px] w-full object-contain" />)
-              : <span className="p-10 text-center text-[12px] text-[#8a97ab]">Desain belum diunggah. Tim kami akan mengirimkannya via WhatsApp.</span>}
-          </div>
+          {gallery.length > 0 ? (
+            <div className="mb-3 space-y-2">
+              {gallery.map((g, i) => (
+                <div key={i} className="overflow-hidden rounded-xl border border-[#e7eaf0] bg-[#f4f6f9]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={g.url} alt={g.filename} className="max-h-[520px] w-full object-contain" />
+                  <div className="truncate px-3 py-1.5 text-[11px] text-[#8a97ab]">{g.filename}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mb-3 flex min-h-[220px] items-center justify-center overflow-hidden rounded-xl border border-[#e7eaf0] bg-[#f4f6f9]">
+              {row.design_url
+                ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={row.design_url} alt="Desain" className="max-h-[420px] w-full object-contain" />)
+                : <span className="p-10 text-center text-[12px] text-[#8a97ab]">Desain belum diunggah. Tim kami akan mengirimkannya via WhatsApp.</span>}
+            </div>
+          )}
           {row.design_note && <div className="mb-3 rounded-lg bg-[#f4f6f9] px-3 py-2 text-[12.5px] text-[#2d3748]"><b>Catatan desain:</b> {row.design_note}</div>}
 
           <label className="mb-1 block text-[12.5px] font-bold text-[#2d3748]">Catatan / permintaan revisi (opsional)</label>
