@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 type Img = { url: string; filename: string };
 type Item = { product: string; qty: number; material: string };
 type BordirRow = { posisi: string; ukuran: string; keterangan: string; warna: string };
+type Template = { id: string; nama: string; baseUrl: string | null; jahit: string[]; bordir: BordirRow[] };
 
 export type SpecProps = {
   orderId: string;
@@ -18,6 +19,7 @@ export type SpecProps = {
   lokasi: string;
   images: Img[];
   items: Item[];
+  templates: Template[];
 };
 
 const DEFAULT_JAHIT = [
@@ -47,9 +49,22 @@ export function SpecSheet(p: SpecProps) {
     { posisi: "Dada kiri", ukuran: "-", keterangan: "Nama & jabatan", warna: "" },
   ]);
   const [catatan, setCatatan] = useState("");
+  const [templateId, setTemplateId] = useState("");
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+
+  const selTpl = p.templates.find((t) => t.id === templateId) || null;
+  const baseUrl = selTpl?.baseUrl || null;
+
+  function pilihTemplate(id: string) {
+    setTemplateId(id);
+    const t = p.templates.find((x) => x.id === id);
+    if (t) {
+      if (t.jahit.length) setJahit(t.jahit);
+      if (t.bordir.length) setBordir(t.bordir.map((b) => ({ posisi: b.posisi || "", ukuran: b.ukuran || "", keterangan: b.keterangan || "", warna: b.warna || "" })));
+    }
+  }
 
   // Load dari localStorage
   useEffect(() => {
@@ -65,6 +80,7 @@ export function SpecSheet(p: SpecProps) {
         if (Array.isArray(s.jahit)) setJahit(s.jahit);
         if (Array.isArray(s.bordir)) setBordir(s.bordir);
         if (s.catatan != null) setCatatan(s.catatan);
+        if (s.templateId != null) setTemplateId(s.templateId);
       }
     } catch { /* ignore */ }
     setLoaded(true);
@@ -73,8 +89,8 @@ export function SpecSheet(p: SpecProps) {
   // Simpan ke localStorage
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(key, JSON.stringify({ backText, font, warnaUtama, warnaVariasi, warnaBordir, jahit, bordir, catatan })); } catch { /* ignore */ }
-  }, [loaded, key, backText, font, warnaUtama, warnaVariasi, warnaBordir, jahit, bordir, catatan]);
+    try { localStorage.setItem(key, JSON.stringify({ backText, font, warnaUtama, warnaVariasi, warnaBordir, jahit, bordir, catatan, templateId })); } catch { /* ignore */ }
+  }, [loaded, key, backText, font, warnaUtama, warnaVariasi, warnaBordir, jahit, bordir, catatan, templateId]);
 
   function setJahitAt(i: number, v: string) { setJahit((a) => a.map((x, j) => (j === i ? v : x))); }
   function setBordirAt(i: number, field: keyof BordirRow, v: string) { setBordir((a) => a.map((r, j) => (j === i ? { ...r, [field]: v } : r))); }
@@ -112,11 +128,21 @@ export function SpecSheet(p: SpecProps) {
   return (
     <div>
       {/* Toolbar (tidak ikut dicetak) */}
-      <div className="no-print mb-4 flex flex-wrap items-center gap-2">
-        <button onClick={() => window.print()} className="rounded-lg bg-[#0e1726] px-4 py-2 text-[13px] font-bold text-white">🖨️ Cetak / Simpan PDF</button>
-        <button onClick={simpanKeOrder} disabled={busy} className="rounded-lg bg-[#2bb6a3] px-4 py-2 text-[13px] font-bold text-[#06201c] disabled:opacity-60">{busy ? "Menyimpan…" : "💾 Simpan ke Desain Order"}</button>
-        <span className="text-[12px] text-ink-3">Semua kolom bisa diedit — otomatis tersimpan di browser ini.</span>
-        {saveMsg && <span className="text-[12px] font-semibold text-[#167a42]">{saveMsg}</span>}
+      <div className="no-print mb-4 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-[12px] font-bold text-ink-2">Jenis produk / template:</label>
+          <select value={templateId} onChange={(e) => pilihTemplate(e.target.value)} className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] outline-none">
+            <option value="">— Tanpa template (manual) —</option>
+            {p.templates.map((t) => <option key={t.id} value={t.id}>{t.nama}</option>)}
+          </select>
+          {p.templates.length === 0 && <a href="/spec-templates" className="text-[12px] font-semibold text-[#2bb6a3]">+ Buat template dulu</a>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => window.print()} className="rounded-lg bg-[#0e1726] px-4 py-2 text-[13px] font-bold text-white">🖨️ Cetak / Simpan PDF</button>
+          <button onClick={simpanKeOrder} disabled={busy} className="rounded-lg bg-[#2bb6a3] px-4 py-2 text-[13px] font-bold text-[#06201c] disabled:opacity-60">{busy ? "Menyimpan…" : "💾 Simpan ke Desain Order"}</button>
+          <span className="text-[12px] text-ink-3">Kolom bisa diedit — tersimpan otomatis di browser ini.</span>
+          {saveMsg && <span className="text-[12px] font-semibold text-[#167a42]">{saveMsg}</span>}
+        </div>
       </div>
 
       {/* Lembar spesifikasi (print-area) */}
@@ -160,6 +186,12 @@ export function SpecSheet(p: SpecProps) {
 
           {/* Konsep Jahit */}
           <SectionTitle>Konsep Jahit</SectionTitle>
+          {baseUrl && (
+            <div className="mb-3 overflow-hidden rounded-lg border border-[#e7eaf0] bg-[#f7f8fa]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={baseUrl} alt="Base desain" crossOrigin="anonymous" className="mx-auto max-h-[460px] w-full object-contain" />
+            </div>
+          )}
           <div className="mb-5 space-y-1.5">
             {jahit.map((v, i) => (
               <div key={i} className="flex items-center gap-2">

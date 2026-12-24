@@ -22,6 +22,7 @@ export const NAV: NavItem[] = [
   { key: "products", label: "Katalog Produk", href: "/products", section: "Operasional", icon: "ti-tag", roles: ["owner", "gudang"] },
   { key: "size-charts", label: "Size Chart", href: "/size-charts", section: "Operasional", icon: "ti-ruler-2", roles: ["owner", "produksi", "sales"] },
   { key: "spec", label: "Lembar Spesifikasi", href: "/spec", section: "Operasional", icon: "ti-file-description", roles: ["owner", "sales", "produksi", "marketing"] },
+  { key: "spec-templates", label: "Template Desain", href: "/spec-templates", section: "Operasional", icon: "ti-template", roles: ["owner", "sales", "produksi"] },
   { key: "vendors", label: "Vendor / Penjahit", href: "/vendors", section: "Operasional", icon: "ti-users-group", roles: ["owner", "produksi", "sales"] },
   { key: "reminders", label: "Pengingat", href: "/reminders", section: "Operasional", icon: "ti-bell-ringing", roles: ["owner", "sales"] },
   { key: "hpp", label: "Kalkulator HPP", href: "/hpp", section: "Operasional", icon: "ti-calculator", roles: ["owner", "sales", "produksi"] },

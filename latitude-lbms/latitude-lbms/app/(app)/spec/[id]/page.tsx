@@ -37,6 +37,22 @@ export default async function SpecViewPage({ params }: { params: { id: string } 
   const { data: itemRows } = await supabase.from("order_items").select("product_name, qty, material_name").eq("order_id", params.id);
   const items = ((itemRows ?? []) as any[]).map((it) => ({ product: it.product_name as string, qty: Number(it.qty ?? 0), material: (it.material_name as string) || "" }));
 
+  // Template base per jenis produk (toleran bila tabel belum ada)
+  const tplRes = await supabase.from("design_templates").select("id, nama, base_path, jahit, bordir").eq("is_active", true).order("created_at", { ascending: true });
+  const tplRows = (tplRes.data ?? []) as any[];
+  const tplPaths = tplRows.map((r) => r.base_path).filter(Boolean) as string[];
+  const tplByPath = new Map<string, string>();
+  if (tplPaths.length) {
+    const { data: signed } = await supabase.storage.from("designs").createSignedUrls(tplPaths, 3600);
+    for (const s of (signed ?? []) as any[]) if (s?.path && s?.signedUrl) tplByPath.set(s.path, s.signedUrl);
+  }
+  const templates = tplRows.map((r) => ({
+    id: r.id as string, nama: r.nama as string,
+    baseUrl: r.base_path ? (tplByPath.get(r.base_path) ?? null) : null,
+    jahit: Array.isArray(r.jahit) ? (r.jahit as string[]) : [],
+    bordir: Array.isArray(r.bordir) ? (r.bordir as any[]) : [],
+  }));
+
   return (
     <div className="min-h-screen bg-[var(--bg-2)] p-5">
       <div className="no-print mx-auto mb-3 max-w-[820px]">
@@ -52,6 +68,7 @@ export default async function SpecViewPage({ params }: { params: { id: string } 
         lokasi={cust.lokasi || ""}
         images={images}
         items={items}
+        templates={templates}
       />
     </div>
   );
