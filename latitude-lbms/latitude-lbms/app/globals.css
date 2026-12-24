@@ -155,3 +155,13 @@ html, body { overflow-x: clip; }
 
 /* Gambar & media tidak melebihi lebar container */
 img, svg, video, canvas { max-width: 100%; }
+
+/* ===== Cetak Lembar Spesifikasi ===== */
+@media print {
+  body * { visibility: hidden !important; }
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area { position: absolute !important; left: 0; top: 0; width: 100% !important; max-width: 100% !important; margin: 0 !important; }
+  .no-print { display: none !important; }
+  .print-area input, .print-area textarea { border: none !important; background: transparent !important; resize: none; }
+  @page { margin: 12mm; }
+}
