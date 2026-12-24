@@ -1,31 +1,51 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { verifySignature } from "@/lib/midtrans";
+import { getTransactionStatus, verifySignature } from "@/lib/midtrans";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const body: any = await req.json().catch(() => null);
-  if (!body) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!body || !body.order_id) return NextResponse.json({ ok: false, error: "bad request" }, { status: 400 });
 
-  const { order_id, status_code, gross_amount, signature_key, transaction_status, fraud_status, payment_type } = body;
-  if (!verifySignature(String(order_id), String(status_code), String(gross_amount), String(signature_key)))
-    return NextResponse.json({ ok: false, error: "invalid signature" }, { status: 403 });
+  const orderId = String(body.order_id);
 
-  const success = ["settlement", "capture"].includes(transaction_status) && (fraud_status === undefined || fraud_status === "accept");
+  // Verifikasi OTORITATIF: tanya status transaksi langsung ke Midtrans (pakai server key).
+  // Tidak bergantung pada signature key, jadi lebih andal. Fallback ke signature bila status API gagal.
+  const st = await getTransactionStatus(orderId);
+  let transaction_status = body.transaction_status;
+  let fraud_status = body.fraud_status;
+  let gross = body.gross_amount;
+  let payment_type = body.payment_type;
+  let verified = false;
+
+  if (st.ok) {
+    transaction_status = st.status;
+    fraud_status = st.fraud;
+    gross = st.gross ?? gross;
+    payment_type = st.paymentType ?? payment_type;
+    verified = true;
+  } else if (verifySignature(orderId, String(body.status_code), String(body.gross_amount), String(body.signature_key))) {
+    verified = true;
+  }
+
+  // Balas 200 agar Midtrans berhenti retry, walau tak bisa diverifikasi (tidak mencatat apa pun).
+  if (!verified) return NextResponse.json({ ok: true, recorded: false, reason: "unverified" });
+
+  const success = ["settlement", "capture"].includes(transaction_status) && (fraud_status == null || fraud_status === "accept");
   if (!success) return NextResponse.json({ ok: true, recorded: false, reason: transaction_status });
 
   const supabase = createAdminClient();
-  if (!supabase) return NextResponse.json({ ok: true, recorded: false, reason: "SERVICE_ROLE_KEY belum diisi" });
+  if (!supabase) return NextResponse.json({ ok: true, recorded: false, reason: "SUPABASE_SERVICE_ROLE_KEY belum diisi" });
 
-  const ourId = String(order_id).split(".")[0];
-  const amount = Math.round(Number(gross_amount || 0));
-  const note = `Midtrans ${order_id}`;
+  const ourId = orderId.split(".")[0];
+  const amount = Math.round(Number(gross || 0));
+  const note = `Midtrans ${orderId}`;
 
-  // Idempotensi: jangan dobel catat
   const { data: existing } = await supabase.from("payments").select("id").eq("order_id", ourId).eq("notes", note).maybeSingle();
   if (existing) return NextResponse.json({ ok: true, recorded: false, reason: "already recorded" });
 
   const { data: ord } = await supabase.from("orders").select("total").eq("id", ourId).maybeSingle();
+  if (!ord) return NextResponse.json({ ok: true, recorded: false, reason: "order not found" });
   const { data: pays } = await supabase.from("payments").select("amount, type").eq("order_id", ourId);
   const paidBefore = ((pays || []) as any[]).filter((p) => p.type !== "refund").reduce((a, p) => a + Number(p.amount || 0), 0);
   const total = Number((ord as any)?.total || 0);
