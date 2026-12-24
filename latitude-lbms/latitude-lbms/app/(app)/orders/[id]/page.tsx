@@ -22,6 +22,9 @@ import { OrderItemsEditor } from "@/components/order-items-editor";
 import { OrderHeaderEditor } from "@/components/order-header-editor";
 import { CostForm, type CostRow } from "@/components/cost-form";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { SendLinksWA } from "@/components/send-links-wa";
+import { normalizePhone } from "@/lib/phone";
+import { buildAccMessage } from "@/lib/wa-messages";
 import { InvoiceTerms } from "@/components/invoice-terms";
 import { getCompany } from "@/lib/company";
 import { rp, tgl } from "@/lib/format";
@@ -188,6 +191,19 @@ export default async function OrderDetailPage({ params }: { params: { id: string
     `\nPembayaran transfer:\n${company.bank_name} ${company.bank_no}\na.n. ${company.bank_atasnama}\n\n` +
     `Mohon konfirmasi ya. Terima kasih 🙏`;
 
+  // Kirim link Status + Approval desain ke WA customer (setelah WO di-ACC)
+  const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://latitude-lbms.vercel.app";
+  const waGatewayOn = !!process.env.WA_GATEWAY_TOKEN;
+  const accPhone = normalizePhone(o.customers?.whatsapp);
+  const accMsg = buildAccMessage({
+    namaPic: o.customers?.nama_pic,
+    company: company.nama,
+    woNo: o.work_order_no,
+    trackUrl: `${SITE}/track/${o.id}`,
+    approvalUrl: `${SITE}/approval/${o.id}`,
+  });
+  const accWaLink = accPhone ? `https://wa.me/${accPhone}?text=${encodeURIComponent(accMsg)}` : null;
+
   return (
     <>
       <Topbar title={o.work_order_no} subtitle="Detail order" profile={profile} />
@@ -198,6 +214,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           </Link>
           <div className="flex flex-wrap gap-2">
             <WaButton phone={o.customers?.whatsapp ?? null} text={waText} label="💬 Kirim ke WhatsApp" variant="plain" />
+            <SendLinksWA orderId={o.id} waLink={accWaLink} gatewayOn={waGatewayOn} />
             <CopyLinkButton path={`/track/${o.id}`} label="🔗 Link Status" />
             {canManage && <PaymentForm orderId={o.id} sisa={sisa} />}
             <OrderActions orderId={o.id} status={o.status} nextLabel={nextLabel} canManage={canManage} />
