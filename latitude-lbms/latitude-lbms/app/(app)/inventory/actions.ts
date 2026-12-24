@@ -35,6 +35,28 @@ export async function addMaterial(formData: FormData) {
   return { ok: true };
 }
 
+export async function deleteStockMovement(id: string) {
+  const supabase = createClient();
+  if (!id) return { error: "Data tidak valid." };
+  const { data: mv } = await supabase.from("stock_movements").select("material_id, type, qty").eq("id", id).single();
+  if (!mv) return { error: "Pergerakan stok tidak ditemukan." };
+
+  const { error: delErr } = await supabase.from("stock_movements").delete().eq("id", id);
+  if (delErr) return { error: delErr.message };
+
+  // Balikkan efek ke saldo stok (masuk/adjustment semula +qty, keluar semula -qty)
+  const { data: inv } = await supabase.from("inventory").select("id, qty_on_hand").eq("material_id", (mv as any).material_id).single();
+  if (inv) {
+    const originalDelta = (mv as any).type === "keluar" ? -Number((mv as any).qty) : Number((mv as any).qty);
+    const newQty = Number(inv.qty_on_hand) - originalDelta;
+    await supabase.from("inventory").update({ qty_on_hand: newQty }).eq("id", inv.id);
+  }
+
+  revalidatePath("/inventory");
+  revalidatePath("/stok");
+  return { ok: true };
+}
+
 export async function addStockMovement(formData: FormData) {
   const supabase = createClient();
   const material_id = String(formData.get("material_id") || "");

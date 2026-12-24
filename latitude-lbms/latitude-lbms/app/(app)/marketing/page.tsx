@@ -2,6 +2,9 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { AddProspect, AddCampaign, ProspectStatus } from "@/components/marketing-forms";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { CampaignEditButton } from "@/components/campaign-edit-button";
+import { deleteCampaign, deleteProspect } from "@/app/(app)/marketing/actions";
 import { rpc, tgl } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +62,10 @@ export default async function MarketingPage() {
                     <td className="py-2.5"><b>{c.nama}</b><div className="text-[11.5px] text-ink-3">{c.channel}</div></td>
                     <td className="py-2.5 text-right">{rpc(c.budget)}</td>
                     <td className="py-2.5 text-right"><span className="badge bg-[#e7f0fc] text-[#235aa8]">{c.status}</span></td>
+                    <td className="py-2.5 text-right whitespace-nowrap">
+                      <CampaignEditButton c={c} />
+                      <ConfirmDelete action={deleteCampaign.bind(null, c.id)} confirmText={`Hapus kampanye "${c.nama}"?`} />
+                    </td>
                   </tr>
                 ))}
                 {cs.length === 0 && <tr><td className="py-6 text-center text-ink-3">Belum ada kampanye.</td></tr>}
@@ -77,6 +84,7 @@ export default async function MarketingPage() {
                 <th className="px-[14px] py-3">Kontak</th>
                 <th className="px-[14px] py-3">Follow-up</th>
                 <th className="px-[14px] py-3">Status</th>
+                <th className="px-[14px] py-3"></th>
               </tr>
             </thead>
             <tbody>
@@ -87,9 +95,10 @@ export default async function MarketingPage() {
                   <td className="px-[14px] py-3">{p.kontak}</td>
                   <td className="px-[14px] py-3">{tgl(p.next_followup)}</td>
                   <td className="px-[14px] py-3"><ProspectStatus id={p.id} status={p.status} /></td>
+                  <td className="px-[14px] py-3 text-right"><ConfirmDelete action={deleteProspect.bind(null, p.id)} confirmText={`Hapus prospek "${p.nama}"?`} /></td>
                 </tr>
               ))}
-              {ps.length === 0 && <tr><td colSpan={5} className="px-[14px] py-10 text-center text-ink-3">Belum ada prospek.</td></tr>}
+              {ps.length === 0 && <tr><td colSpan={6} className="px-[14px] py-10 text-center text-ink-3">Belum ada prospek.</td></tr>}
             </tbody>
           </table>
         </div>

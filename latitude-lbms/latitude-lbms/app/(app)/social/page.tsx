@@ -2,6 +2,8 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { AddPost, PostStatus } from "@/components/social-forms";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { deletePost } from "@/app/(app)/social/actions";
 import { tgl } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +63,7 @@ export default async function SocialPage() {
                   <td className="px-[14px] py-3">{tgl(p.scheduled_at)}</td>
                   <td className="px-[14px] py-3"><span className={"badge capitalize " + (PLAT_C[p.platform] ?? "bg-[#eef1f6]")}>{p.platform}</span></td>
                   <td className="px-[14px] py-3"><b>{p.title}</b>{p.caption && <div className="text-[11.5px] text-ink-3">{p.caption}</div>}</td>
-                  <td className="px-[14px] py-3"><PostStatus id={p.id} status={p.status} /></td>
+                  <td className="px-[14px] py-3"><div className="flex items-center gap-3"><PostStatus id={p.id} status={p.status} /><ConfirmDelete action={deletePost.bind(null, p.id)} confirmText={`Hapus konten "${p.title}"?`} /></div></td>
                 </tr>
               ))}
               {rows.length === 0 && <tr><td colSpan={4} className="px-[14px] py-10 text-center text-ink-3">Belum ada konten.</td></tr>}

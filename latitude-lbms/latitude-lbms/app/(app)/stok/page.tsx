@@ -4,6 +4,8 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { tgl } from "@/lib/format";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { deleteStockMovement } from "@/app/(app)/inventory/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +19,7 @@ export default async function StokPage() {
   const [{ data: materials }, { data: inv }, { data: moves }, { data: orders }] = await Promise.all([
     supabase.from("materials").select("id, material_code, nama, kategori, unit, is_active"),
     supabase.from("inventory").select("material_id, qty_on_hand, min_stock, reorder_point, location"),
-    supabase.from("stock_movements").select("material_id, type, qty, ref_type, ref_order_id, moved_at, notes").order("moved_at", { ascending: false }).limit(40),
+    supabase.from("stock_movements").select("id, material_id, type, qty, ref_type, ref_order_id, moved_at, notes").order("moved_at", { ascending: false }).limit(40),
     supabase.from("orders").select("id, work_order_no"),
   ]);
 
@@ -108,20 +110,21 @@ export default async function StokPage() {
               <thead><tr className="text-left text-[11px] uppercase text-ink-3">
                 <th className="px-4 py-2">Tanggal</th><th className="px-4 py-2">Bahan</th>
                 <th className="px-4 py-2 text-center">Tipe</th><th className="px-4 py-2 text-right">Qty</th>
-                <th className="px-4 py-2">Ref / Catatan</th>
+                <th className="px-4 py-2">Ref / Catatan</th><th className="px-4 py-2"></th>
               </tr></thead>
               <tbody>
-                {MV.length === 0 && <tr><td colSpan={5} className="px-4 py-6 text-center text-ink-3">Belum ada riwayat pergerakan stok.</td></tr>}
+                {MV.length === 0 && <tr><td colSpan={6} className="px-4 py-6 text-center text-ink-3">Belum ada riwayat pergerakan stok.</td></tr>}
                 {MV.map((m, i) => {
                   const mn = matName.get(m.material_id);
                   const wo = m.ref_order_id ? woById.get(m.ref_order_id) : null;
                   return (
-                    <tr key={i} className="border-t border-[var(--border)]">
+                    <tr key={m.id ?? i} className="border-t border-[var(--border)]">
                       <td className="px-4 py-2 whitespace-nowrap text-ink-2">{tgl(m.moved_at)}</td>
                       <td className="px-4 py-2 font-semibold">{mn?.nama ?? "-"}</td>
                       <td className="px-4 py-2 text-center"><span className={"rounded-md px-2 py-0.5 text-[11px] font-bold capitalize " + badge(m.type)}>{m.type}</span></td>
                       <td className="px-4 py-2 text-right font-bold">{m.type === "keluar" ? "−" : m.type === "masuk" ? "+" : ""}{num(m.qty)} {mn?.unit ?? ""}</td>
                       <td className="px-4 py-2 text-ink-2">{wo ? <span className="font-semibold">{wo}</span> : m.ref_type || ""}{m.notes ? <span className="text-ink-3"> · {m.notes}</span> : ""}</td>
+                      <td className="px-4 py-2 text-right">{m.id && <ConfirmDelete action={deleteStockMovement.bind(null, m.id as string)} confirmText="Hapus pergerakan stok ini? Saldo stok akan disesuaikan otomatis." />}</td>
                     </tr>
                   );
                 })}
