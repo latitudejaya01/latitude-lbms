@@ -108,8 +108,8 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
             </div>
           )}
 
-          {/* Bayar online (Midtrans) — tampil bila diaktifkan */}
-          {!lunas && <PayOnline orderId={params.id} total={total} paid={paid} />}
+          {/* Bayar online (Midtrans) — tampil hanya bila PAY_ONLINE_ENABLED=true di env */}
+          {!lunas && process.env.PAY_ONLINE_ENABLED === "true" && <PayOnline orderId={params.id} total={total} paid={paid} />}
 
           {/* Bank */}
           {!lunas && (row.bank_name || row.bank_no) && (

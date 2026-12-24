@@ -4,6 +4,9 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { rp, tgl } from "@/lib/format";
 import { PIPELINE, DELIVERED } from "@/lib/types";
+import { OrderStatusSelect } from "./order-status-select";
+
+const STATUS_LABEL: Record<string, string> = Object.fromEntries(PIPELINE.map((p) => [p.key, p.label]));
 
 export type OrderRow = {
   id: string;
@@ -42,7 +45,7 @@ function DeadlineBadge({ deadline, status }: { deadline: string | null; status: 
   );
 }
 
-export function OrdersTable({ rows, showTotal = true, showWa = false }: { rows: OrderRow[]; showTotal?: boolean; showWa?: boolean }) {
+export function OrdersTable({ rows, showTotal = true, showWa = false, canEditStatus = false }: { rows: OrderRow[]; showTotal?: boolean; showWa?: boolean; canEditStatus?: boolean }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [bayar, setBayar] = useState("");
@@ -116,7 +119,7 @@ export function OrdersTable({ rows, showTotal = true, showWa = false }: { rows: 
                 <td className="px-[14px] py-3 text-[12px] text-ink-2">
                   {o.catatan ? <span className="line-clamp-2 max-w-[260px] whitespace-pre-line" title={o.catatan}>{o.catatan}</span> : <span className="text-ink-3">-</span>}
                 </td>
-                <td className="px-[14px] py-3">{o.status}</td>
+                <td className="px-[14px] py-3">{canEditStatus ? <OrderStatusSelect orderId={o.id} status={o.status} /> : (STATUS_LABEL[o.status] ?? o.status)}</td>
                 <td className="px-[14px] py-3"><span className={"badge " + bs.cls}>{bs.label}</span></td>
                 {showTotal && <td className="px-[14px] py-3 text-right font-bold">{rp(o.total)}</td>}
                 <td className="px-[14px] py-3 text-[12px]"><DeadlineBadge deadline={o.deadline} status={o.status} /></td>

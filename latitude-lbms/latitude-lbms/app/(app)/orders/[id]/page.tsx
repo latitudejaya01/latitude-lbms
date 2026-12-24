@@ -8,6 +8,7 @@ import { NameListEditor } from "@/components/name-list-editor";
 import { DesignUploader } from "@/components/design-uploader";
 import { PaymentForm } from "@/components/payment-form";
 import { PaymentRowActions } from "@/components/payment-row-actions";
+import { DuplicateOrderButton } from "@/components/duplicate-order-button";
 import { WaButton } from "@/components/wa-button";
 import { WaTemplates } from "@/components/wa-templates";
 import { OrderNotes, type OrderNote } from "@/components/order-notes";
@@ -227,6 +228,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             <CopyLinkButton path={`/track/${o.id}`} label="🔗 Link Status" />
             {canManage && <PaymentForm orderId={o.id} sisa={sisa} />}
             <OrderActions orderId={o.id} status={o.status} nextLabel={nextLabel} canManage={canManage} />
+            {canManage && <DuplicateOrderButton orderId={o.id} />}
           </div>
         </div>
 

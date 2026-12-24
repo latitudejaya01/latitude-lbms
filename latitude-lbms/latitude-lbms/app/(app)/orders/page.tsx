@@ -115,7 +115,7 @@ export default async function OrdersPage() {
           </div>
         </div>
 
-        <OrdersTable rows={orderRows} showWa />
+        <OrdersTable rows={orderRows} showWa canEditStatus={["owner", "sales", "produksi"].includes(profile.role)} />
       </div>
     </>
   );

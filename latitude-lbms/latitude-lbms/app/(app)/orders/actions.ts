@@ -75,6 +75,61 @@ export async function addOrder(formData: FormData) {
   return { ok: true, work_order_no: order.work_order_no };
 }
 
+export async function duplicateOrder(orderId: string) {
+  const supabase = createClient();
+  const { data: src } = await supabase.from("orders").select("customer_id, deadline").eq("id", orderId).maybeSingle();
+  if (!src) return { error: "Order sumber tidak ditemukan." };
+
+  const { data: items } = await supabase
+    .from("order_items")
+    .select("id, product_id, product_name, material_id, material_name, qty, unit_price, line_total")
+    .eq("order_id", orderId);
+  const srcItems = (items ?? []) as any[];
+  const total = srcItems.reduce((a, it) => a + (Number(it.line_total) || Number(it.qty) * Number(it.unit_price) || 0), 0);
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: order, error } = await supabase
+    .from("orders")
+    .insert({
+      customer_id: (src as any).customer_id,
+      order_date: new Date().toISOString().slice(0, 10),
+      deadline: (src as any).deadline ?? null,
+      total,
+      status: "inquiry",
+      created_by: user?.id ?? null,
+    })
+    .select("id, work_order_no")
+    .single();
+  if (error || !order) return { error: error?.message ?? "Gagal menduplikat order." };
+
+  for (const it of srcItems) {
+    const { data: ni } = await supabase
+      .from("order_items")
+      .insert({
+        order_id: order.id,
+        product_id: it.product_id ?? null,
+        product_name: it.product_name,
+        material_id: it.material_id ?? null,
+        material_name: it.material_name ?? null,
+        qty: it.qty,
+        unit_price: it.unit_price,
+        line_total: Number(it.line_total) || Number(it.qty) * Number(it.unit_price) || 0,
+      })
+      .select("id")
+      .single();
+    if (ni?.id) {
+      const { data: sizes } = await supabase.from("size_details").select("size_label, qty").eq("order_item_id", it.id);
+      const rows = ((sizes ?? []) as any[]).map((s) => ({ order_item_id: ni.id, size_label: s.size_label, qty: s.qty }));
+      if (rows.length) await supabase.from("size_details").insert(rows);
+    }
+  }
+
+  await logActivity("buat", "order", `${order.work_order_no} — duplikat dari order lain`);
+  revalidatePath("/orders");
+  revalidatePath("/dashboard");
+  return { ok: true, id: order.id, work_order_no: order.work_order_no };
+}
+
 // Catat biaya produksi untuk sebuah order (masuk ke pengeluaran dgn order_id,
 // dipakai menghitung HPP & laba per order, dan muncul di Keuangan).
 const COST_CAT: Record<string, string> = {
