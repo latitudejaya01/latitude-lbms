@@ -26,7 +26,7 @@ export default async function WOProduksi({ params }: { params: { id: string } })
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, work_order_no, order_date, deadline, spec_note, customers(instansi, nama_pic, whatsapp, lokasi)")
+    .select("id, work_order_no, order_date, deadline, spec_note, design_url, design_note, customers(instansi, nama_pic, whatsapp, lokasi)")
     .eq("id", params.id)
     .single();
   if (!order) notFound();
@@ -60,6 +60,8 @@ export default async function WOProduksi({ params }: { params: { id: string } })
   if (dPaths.length) { const { data: s } = await supabase.storage.from("designs").createSignedUrls(dPaths, 3600); (s ?? []).forEach((x) => dUrl.set(x.path as string, x.signedUrl)); }
   const isImg = (n: string | null) => !!n && /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(n);
   const designPhotos = dRows.map((d) => ({ url: dUrl.get(d.path) ?? null, filename: d.filename as string | null, note: d.note as string | null })).filter((d) => d.url && isImg(d.filename));
+  // Sertakan "Desain Final" tunggal (base64) bila ada
+  if ((o as any).design_url) designPhotos.unshift({ url: (o as any).design_url as string, filename: "Desain Final", note: (o as any).design_note ?? null });
 
   // Size chart
   const { data: scRow } = await supabase.from("orders").select("size_chart_path, size_chart_note").eq("id", params.id).maybeSingle();

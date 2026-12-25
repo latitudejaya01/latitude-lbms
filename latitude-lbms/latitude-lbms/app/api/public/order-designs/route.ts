@@ -33,5 +33,12 @@ export async function GET(req: Request) {
     .map((d) => ({ url: urlByPath.get(d.path) ?? null, filename: d.filename ?? "desain", note: d.note ?? null }))
     .filter((d) => d.url);
 
-  return NextResponse.json({ designs });
+  // Sertakan juga "Desain Final" tunggal (orders.design_url, base64) bila ada
+  const extra: { url: string; filename: string; note: string | null }[] = [];
+  try {
+    const { data: ord } = await supabase.from("orders").select("design_url, design_note").eq("id", id).maybeSingle();
+    if (ord?.design_url) extra.push({ url: ord.design_url as string, filename: "Desain Final", note: (ord as any).design_note ?? null });
+  } catch { /* ignore */ }
+
+  return NextResponse.json({ designs: [...extra, ...designs] });
 }
