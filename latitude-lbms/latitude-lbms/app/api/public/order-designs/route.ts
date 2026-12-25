@@ -11,8 +11,9 @@ export async function GET(req: Request) {
   const id = (new URL(req.url).searchParams.get("id") || "").trim();
   if (!id) return NextResponse.json({ designs: [] });
 
-  const supabase = createAdminClient();
-  if (!supabase) return NextResponse.json({ designs: [] });
+  const sb = createAdminClient();
+  if (!sb) return NextResponse.json({ designs: [] });
+  const supabase = sb; // non-null untuk dipakai di closure
 
   const out: { url: string; filename: string; note: string | null }[] = [];
 
