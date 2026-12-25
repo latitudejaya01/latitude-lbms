@@ -8,6 +8,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { GlobalSearch } from "./global-search";
 import { MobileNav } from "./mobile-nav";
 import { NotifBell } from "./notif-bell";
+import { InstallPrompt } from "./install-prompt";
 
 async function notifCount(): Promise<number> {
   try {
@@ -34,6 +35,7 @@ export async function Topbar({ title, subtitle, profile }: { title: string; subt
       </div>
       <div className="ml-auto flex items-center gap-2 md:gap-3">
         <GlobalSearch />
+        <InstallPrompt />
         <NotifBell count={count} />
         <ThemeToggle />
         <Link href="/profile" className="flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--elev)] px-2.5 py-1.5 hover:border-teal">
