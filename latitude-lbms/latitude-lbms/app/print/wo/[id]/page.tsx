@@ -117,13 +117,20 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
   const nameRows = sortRowsBySize((names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[]);
   // Jumlah total = dari ITEM ORDER (sumber data utama; ikut berubah saat item diedit),
   // fallback ke jumlah daftar nama bila item belum ada.
+  // Rekap manual (order_size_recap) — diprioritaskan; fallback hitung dari daftar nama
+  let manualRecap: { size_label: string; qty: number }[] = [];
+  { const rr = await supabase.from("order_size_recap").select("size_label, qty").eq("order_id", o.id); if (!rr.error) manualRecap = ((rr.data ?? []) as any[]).map((x) => ({ size_label: x.size_label, qty: Number(x.qty) })); }
+  const manualTotal = manualRecap.reduce((a, x) => a + x.qty, 0);
+
   const itemQty = its.reduce((a, it) => a + Number(it.qty ?? 0), 0);
-  const totalQty = itemQty || nameRows.length;
+  const totalQty = itemQty || manualTotal || nameRows.length;
   const produkNama = its.map((i) => i.product_name).filter(Boolean).join(", ") || "-";
 
   const rekapMap = new Map<string, number>();
   nameRows.forEach((r) => { if (r.size) { const s = normalizeSize(r.size); rekapMap.set(s, (rekapMap.get(s) ?? 0) + 1); } });
-  const rekap = sortSizes(Array.from(rekapMap, ([size_label, n]) => ({ size_label, n })));
+  const rekap = manualRecap.length
+    ? sortSizes(manualRecap.map((x) => ({ size_label: x.size_label, n: x.qty })))
+    : sortSizes(Array.from(rekapMap, ([size_label, n]) => ({ size_label, n })));
 
   return (
     <div className="p-6">
@@ -237,10 +244,10 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
         </div>
         <p className="mt-1 text-[10px] italic text-ink-3">Tiap slot: gambar logo/artwork + keterangan posisi, teknik, ukuran, dan warna.</p>
 
-        {/* Foto desain + keterangan masing-masing (mis. jersey beberapa varian warna) */}
+        {/* Desain mockup final — beberapa foto (mis. jersey varian warna) + keterangan masing-masing */}
         {designPhotos.length > 0 && (
           <>
-            <div className="mt-3 mb-1 text-[11.5px] font-bold text-ink-2">Foto Desain &amp; Keterangan</div>
+            <div className="mt-3 mb-1 text-[11.5px] font-bold text-ink-2">Desain Mockup Final</div>
             <div className="grid grid-cols-2 gap-2">
               {designPhotos.map((d, i) => (
                 <div key={i} className="rounded-lg border border-[#c7ced9] p-1.5">

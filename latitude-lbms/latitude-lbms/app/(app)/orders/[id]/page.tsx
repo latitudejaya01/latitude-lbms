@@ -13,6 +13,7 @@ import { WaButton } from "@/components/wa-button";
 import { WaTemplates } from "@/components/wa-templates";
 import { OrderNotes, type OrderNote } from "@/components/order-notes";
 import { NameImport } from "@/components/name-import";
+import { SizeRecapCard } from "@/components/size-recap-card";
 import { AfterSalesPhotos, type OrderPhoto } from "@/components/after-sales-photos";
 import { CustomerDesigns, type OrderDesign } from "@/components/customer-designs";
 import { OrderLogos, type LogoSlot } from "@/components/order-logos";
@@ -97,6 +98,13 @@ export default async function OrderDetailPage({ params }: { params: { id: string
       .createSignedUrls(baseDesigns.map((d) => d.path), 3600);
     const urlByPathD = new Map((signedD ?? []).map((s) => [s.path as string, s.signedUrl]));
     designs = baseDesigns.map((d) => ({ ...d, signedUrl: urlByPathD.get(d.path) ?? null }));
+  }
+
+  // Rekap ukuran manual (order_size_recap) — toleran bila tabel 0026 belum dibuat
+  let sizeRecap: { size_label: string; qty: number }[] = [];
+  {
+    const r = await supabase.from("order_size_recap").select("size_label, qty").eq("order_id", o.id);
+    if (!r.error) sizeRecap = ((r.data ?? []) as any[]).map((x) => ({ size_label: x.size_label, qty: Number(x.qty) }));
   }
 
   // 5 slot logo/penempatan desain + signed URL gambar
@@ -475,6 +483,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         <div className="mt-4">
           <NameImport orderId={o.id} canManage={canManage} />
         </div>
+
+        {sizeRecap.length > 0 && (
+          <div className="mt-4">
+            <SizeRecapCard orderId={o.id} recap={sizeRecap} canManage={canManage} />
+          </div>
+        )}
 
         <div className="mt-4">
           <NameListEditor orderId={o.id} rows={nameRows} canManage={canManage} />

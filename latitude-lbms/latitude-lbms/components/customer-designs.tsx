@@ -108,11 +108,11 @@ export function CustomerDesigns({
   return (
     <div className="card p-5">
       <div className="mb-1 flex items-center justify-between">
-        <h3 className="text-[14px] font-extrabold">Mentahan dari Customer</h3>
+        <h3 className="text-[14px] font-extrabold">Foto Desain &amp; Mockup (multi + keterangan)</h3>
         <span className="text-[12px] text-ink-3">{designs.length} file</span>
       </div>
       <p className="mb-3 text-[12px] text-ink-3">
-        Logo &amp; file desain dari customer (via form online). Kalau customer belum mengirim, admin bisa upload sendiri di sini.
+        Upload beberapa foto desain/mockup (mis. jersey 2 varian warna) &amp; file mentahan dari customer. Tiap foto bisa diberi <b>keterangan sendiri</b> — tampil di Work Order (Desain Mockup Final), halaman approval, &amp; Lembar Spesifikasi.
       </p>
 
       {canManage && (

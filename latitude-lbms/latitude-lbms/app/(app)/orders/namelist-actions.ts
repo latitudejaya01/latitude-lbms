@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { normalizeSize, sortRowsBySize } from "@/lib/sizes";
+import { normalizeSize, sortRowsBySize, mergeAndSort, type SizeRow } from "@/lib/sizes";
 
 export type NameRow = {
   no?: number | null;
@@ -41,6 +41,30 @@ export async function importNameList(orderId: string, tipe: string, rows: NameRo
   }
   revalidatePath(`/orders/${orderId}`);
   return { ok: true, count: tidy.length };
+}
+
+// Simpan REKAP ukuran (jumlah per size) tingkat order — REPLACE semua.
+export async function saveSizeRecap(orderId: string, rows: SizeRow[]) {
+  const supabase = createClient();
+  if (!orderId) return { error: "Order tidak ditemukan." };
+  const clean = mergeAndSort(rows || []).filter((r) => r.qty > 0).map((r) => ({ order_id: orderId, size_label: r.size_label, qty: r.qty }));
+  const { error: delErr } = await supabase.from("order_size_recap").delete().eq("order_id", orderId);
+  if (delErr) return { error: delErr.message };
+  if (clean.length) {
+    const { error } = await supabase.from("order_size_recap").insert(clean);
+    if (error) return { error: error.message };
+  }
+  revalidatePath(`/orders/${orderId}`);
+  return { ok: true, count: clean.length, total: clean.reduce((a, r) => a + r.qty, 0) };
+}
+
+export async function clearSizeRecap(orderId: string) {
+  const supabase = createClient();
+  if (!orderId) return { error: "Order tidak ditemukan." };
+  const { error } = await supabase.from("order_size_recap").delete().eq("order_id", orderId);
+  if (error) return { error: error.message };
+  revalidatePath(`/orders/${orderId}`);
+  return { ok: true };
 }
 
 // RAPIKAN SEKARANG: baca daftar yang ada, urutkan ukuran kecil→besar, nomor ulang,
