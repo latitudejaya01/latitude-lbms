@@ -12,6 +12,8 @@ const fmtDate = (s: string | null) => {
 export default function PublicWoPage({ params }: { params: { id: string } }) {
   const [row, setRow] = useState<any>(null);
   const [gallery, setGallery] = useState<{ url: string; filename: string; note?: string | null }[]>([]);
+  const [sizeChart, setSizeChart] = useState<{ url: string; note: string | null } | null>(null);
+  const [woRekap, setWoRekap] = useState<{ size_label: string; qty: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,7 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
       } catch { /* ignore */ }
       try {
         const res = await fetch(`/api/public/order-designs?id=${encodeURIComponent(params.id)}`);
-        if (res.ok) { const j = await res.json(); setGallery(Array.isArray(j?.designs) ? j.designs : []); }
+        if (res.ok) { const j = await res.json(); setGallery(Array.isArray(j?.designs) ? j.designs : []); setSizeChart(j?.sizeChart ?? null); setWoRekap(Array.isArray(j?.rekap) ? j.rekap : []); }
       } catch { /* ignore */ }
       setLoading(false);
     })();
@@ -50,11 +52,15 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
   const items: any[] = Array.isArray(row.items) ? row.items : [];
   const sizes: any[] = Array.isArray(row.sizes) ? row.sizes : [];
   const totalPcs = sizes.length || items.reduce((a, b) => a + Number(b.qty ?? 0), 0);
+  // Rekap per size: pakai rekap manual bila ada, kalau tidak hitung dari daftar nama
+  const rekapShow = woRekap.length
+    ? woRekap
+    : (() => { const m: Record<string, number> = {}; sizes.forEach((s: any) => { if (s.size) { const k = String(s.size).toUpperCase(); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).map(([size_label, qty]) => ({ size_label, qty })); })();
   const already = row.wo_status === "setuju" || row.wo_status === "revisi";
   const st = done || row.wo_status;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#13213a] to-[#0b111c] px-5 py-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#13213a] to-[#0b111c] px-3 py-5 sm:px-5 sm:py-8">
       <div className="mx-auto max-w-[560px]">
         <div className="mb-4 text-center text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -67,9 +73,9 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
           ⬇ Download / Simpan PDF
         </button>
 
-        <div className="print-area rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="print-area rounded-2xl bg-white p-4 sm:p-5 shadow-2xl">
           {/* Ringkasan */}
-          <div className="grid grid-cols-2 gap-3 text-[12.5px]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 text-[12.5px]">
             <Info label="No. Work Order" value={row.work_order_no} />
             <Info label="Deadline" value={fmtDate(row.deadline)} />
             <Info label="Pemesan" value={row.nama_pic || "-"} />
@@ -81,7 +87,7 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
           {/* Item produk */}
           <div className="mt-4">
             <div className="mb-1 text-[12px] font-bold uppercase tracking-wide text-[#8a97ab]">Produk</div>
-            <div className="overflow-hidden rounded-xl border border-[#e7eaf0]">
+            <div className="overflow-x-auto rounded-xl border border-[#e7eaf0]">
               <table className="w-full text-[12.5px]">
                 <thead className="bg-[#f4f6f9] text-left text-[11px] uppercase text-[#8a97ab]">
                   <tr><th className="px-3 py-2">Produk</th><th className="px-3 py-2">Bahan</th><th className="px-3 py-2 text-right">Qty</th></tr>
@@ -98,6 +104,20 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
               </table>
             </div>
           </div>
+
+          {/* Rekap jumlah per size */}
+          {rekapShow.length > 0 && (
+            <div className="mt-4">
+              <div className="mb-1 text-[12px] font-bold uppercase tracking-wide text-[#8a97ab]">Rekap Jumlah per Size</div>
+              <div className="flex flex-wrap gap-1.5">
+                {rekapShow.map((r, i) => (
+                  <span key={i} className="inline-flex items-center gap-1 rounded-lg border border-[#e7eaf0] bg-[#f4f6f9] px-2.5 py-1 text-[12px] font-semibold text-[#2d3748]">
+                    {r.size_label} <b className="text-[#0d9488]">{r.qty}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Rincian ukuran / nama */}
           {sizes.length > 0 && (
@@ -127,6 +147,18 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
             <div className="mt-4 space-y-2">
               {row.spec_note && <div className="rounded-lg bg-[#f4f6f9] px-3 py-2 text-[12.5px] text-[#2d3748]"><b>Spesifikasi:</b> {row.spec_note}</div>}
               {row.size_chart_note && <div className="rounded-lg bg-[#f4f6f9] px-3 py-2 text-[12.5px] text-[#2d3748]"><b>Catatan ukuran:</b> {row.size_chart_note}</div>}
+            </div>
+          )}
+
+          {/* Size chart produk */}
+          {sizeChart && (
+            <div className="mt-4">
+              <div className="mb-1 text-[12px] font-bold uppercase tracking-wide text-[#8a97ab]">Size Chart Produk</div>
+              <div className="overflow-hidden rounded-xl border border-[#e7eaf0]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sizeChart.url} alt="Size chart" className="w-full object-contain" />
+                {sizeChart.note && <div className="border-t border-[#eef1f5] bg-[#f4f6f9] px-3 py-2 text-[12.5px] text-[#2d3748]">{sizeChart.note}</div>}
+              </div>
             </div>
           )}
 

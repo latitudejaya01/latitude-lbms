@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { matchJenis } from "@/lib/jenis";
 
 export const dynamic = "force-dynamic";
 
@@ -49,5 +50,23 @@ export async function GET(req: Request) {
     await addSigned(((lr ?? []) as any[]).filter((l) => l.path).map((l) => ({ path: l.path, filename: `Logo/Artwork ${l.slot}`, note: l.keterangan ?? null })));
   } catch { /* ignore */ }
 
-  return NextResponse.json({ designs: out });
+  // Size chart (override order → pustaka sesuai jenis produk)
+  let sizeChart: { url: string; note: string | null } | null = null;
+  try {
+    const { data: o2 } = await supabase.from("orders").select("size_chart_path, size_chart_note").eq("id", id).maybeSingle();
+    let scPath: string | null = (o2 as any)?.size_chart_path ?? null;
+    let scNote: string | null = (o2 as any)?.size_chart_note ?? null;
+    if (!scPath) {
+      const { data: it } = await supabase.from("order_items").select("product_name").eq("order_id", id).limit(1).maybeSingle();
+      const jenis = matchJenis((it as any)?.product_name);
+      if (jenis) { const { data: lc } = await supabase.from("size_charts").select("path, keterangan").eq("jenis", jenis).maybeSingle(); if (lc) { scPath = (lc as any).path ?? null; scNote = scNote || ((lc as any).keterangan ?? null); } }
+    }
+    if (scPath) { const { data: s } = await supabase.storage.from("designs").createSignedUrls([scPath], 3600); const u = s?.[0]?.signedUrl; if (u) sizeChart = { url: u, note: scNote ?? null }; }
+  } catch { /* ignore */ }
+
+  // Rekap jumlah per size (manual, bila ada)
+  let rekap: { size_label: string; qty: number }[] = [];
+  try { const { data: rr } = await supabase.from("order_size_recap").select("size_label, qty").eq("order_id", id); rekap = ((rr ?? []) as any[]).map((x) => ({ size_label: x.size_label, qty: Number(x.qty) })); } catch { /* ignore */ }
+
+  return NextResponse.json({ designs: out, sizeChart, rekap });
 }

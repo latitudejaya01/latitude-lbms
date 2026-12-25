@@ -40,7 +40,7 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
   const lunas = sisa <= 0 && total > 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#13213a] to-[#0b111c] px-5 py-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#13213a] to-[#0b111c] px-3 py-5 sm:px-5 sm:py-8">
       <div className="mx-auto max-w-[560px]">
         <div className="mb-4 text-center text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -53,7 +53,7 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
           ⬇ Download / Simpan PDF
         </button>
 
-        <div className="print-area rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="print-area rounded-2xl bg-white p-4 sm:p-5 shadow-2xl">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-[15px] font-extrabold text-[#1b2434]">{company}</div>
@@ -64,15 +64,15 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
             </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px]">
             <div><span className="text-[#8a97ab]">Kepada:</span> <b>{row.nama_pic || "-"}</b></div>
             <div className="text-right"><span className="text-[#8a97ab]">Tanggal:</span> <b>{fmtDate(row.order_date)}</b></div>
             {row.due_date && <div className="col-span-2 text-right"><span className="text-[#8a97ab]">Jatuh tempo:</span> <b>{fmtDate(row.due_date)}</b></div>}
           </div>
 
           {/* Items */}
-          <div className="mt-4 overflow-hidden rounded-xl border border-[#e7eaf0]">
-            <table className="w-full text-[12.5px]">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-[#e7eaf0]">
+            <table className="w-full min-w-[320px] text-[12.5px]">
               <thead className="bg-[#f4f6f9] text-left text-[11px] uppercase text-[#8a97ab]">
                 <tr><th className="px-3 py-2">Item</th><th className="px-3 py-2 text-right">Qty</th><th className="px-3 py-2 text-right">Harga</th><th className="px-3 py-2 text-right">Subtotal</th></tr>
               </thead>
