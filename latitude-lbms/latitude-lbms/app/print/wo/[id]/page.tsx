@@ -83,6 +83,23 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
     return { slot, keterangan: r?.keterangan ?? "", url: r?.path ? logoUrl.get(r.path) ?? null : null };
   });
 
+  // Foto desain + keterangan (order_designs) — toleran kolom note (0025)
+  let dRows: any[] = [];
+  {
+    const r = await supabase.from("order_designs").select("id, path, filename, note").eq("order_id", o.id).order("created_at", { ascending: true });
+    if (r.error) {
+      const r2 = await supabase.from("order_designs").select("id, path, filename").eq("order_id", o.id).order("created_at", { ascending: true });
+      dRows = ((r2.data ?? []) as any[]).map((d) => ({ ...d, note: null }));
+    } else dRows = r.data ?? [];
+  }
+  const dPaths = dRows.map((d) => d.path).filter((p): p is string => !!p);
+  const dUrl = new Map<string, string | null>();
+  if (dPaths.length) { const { data: sg } = await supabase.storage.from("designs").createSignedUrls(dPaths, 3600); (sg ?? []).forEach((s) => dUrl.set(s.path as string, s.signedUrl)); }
+  const isImgName = (n: string | null) => !!n && /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(n);
+  const designPhotos = dRows
+    .map((d) => ({ url: dUrl.get(d.path) ?? null, filename: d.filename as string | null, note: d.note as string | null, img: isImgName(d.filename) }))
+    .filter((d) => d.url && d.img);
+
   // Size chart: override order (toleran) → kalau kosong, pakai pustaka sesuai jenis produk
   const { data: scRow } = await supabase.from("orders").select("size_chart_path, size_chart_note").eq("id", params.id).maybeSingle();
   let scPath: string | null = (scRow as any)?.size_chart_path ?? null;
@@ -219,6 +236,24 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
           ))}
         </div>
         <p className="mt-1 text-[10px] italic text-ink-3">Tiap slot: gambar logo/artwork + keterangan posisi, teknik, ukuran, dan warna.</p>
+
+        {/* Foto desain + keterangan masing-masing (mis. jersey beberapa varian warna) */}
+        {designPhotos.length > 0 && (
+          <>
+            <div className="mt-3 mb-1 text-[11.5px] font-bold text-ink-2">Foto Desain &amp; Keterangan</div>
+            <div className="grid grid-cols-2 gap-2">
+              {designPhotos.map((d, i) => (
+                <div key={i} className="rounded-lg border border-[#c7ced9] p-1.5">
+                  <div className="flex h-[160px] items-center justify-center overflow-hidden rounded border border-[#e3e7ee] bg-[#fafbfc]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={d.url!} alt={d.filename || "Desain"} className="h-full w-full object-contain" />
+                  </div>
+                  {d.note && <div className="mt-1 text-[9px] leading-tight text-ink-2"><b>Ket:</b> {d.note}</div>}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
 
         {/* SIZE CHART (otomatis sesuai jenis / override) */}
         <div className="mt-3 mb-1 flex items-center justify-between">

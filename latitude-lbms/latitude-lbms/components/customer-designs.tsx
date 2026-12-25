@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { deleteOrderDesign, addOrderDesign } from "@/app/(app)/orders/designs-actions";
+import { deleteOrderDesign, addOrderDesign, updateDesignNote } from "@/app/(app)/orders/designs-actions";
 import { tgl } from "@/lib/format";
 
 const BUCKET = "designs";
@@ -16,9 +16,37 @@ export type OrderDesign = {
   id: string;
   path: string;
   filename: string | null;
+  note: string | null;
   created_at: string;
   signedUrl: string | null;
 };
+
+function DesignNote({ d, orderId }: { d: OrderDesign; orderId: string }) {
+  const router = useRouter();
+  const [val, setVal] = useState(d.note ?? "");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const dirty = val.trim() !== (d.note ?? "").trim();
+  async function save() {
+    setSaving(true); setSaved(false);
+    const res = await updateDesignNote(d.id, orderId, val);
+    setSaving(false);
+    if (!(res as any)?.error) { setSaved(true); router.refresh(); setTimeout(() => setSaved(false), 1500); }
+  }
+  return (
+    <div className="mt-1">
+      <textarea
+        value={val}
+        onChange={(e) => setVal(e.target.value)}
+        rows={2}
+        placeholder="Keterangan (mis. Jersey merah – lengan hitam)…"
+        className="w-full rounded-md border border-[var(--border)] bg-[var(--field)] px-2 py-1 text-[11px] outline-none focus:border-[#2bb6a3]"
+      />
+      {dirty && <button onClick={save} disabled={saving} className="mt-1 rounded bg-[#2bb6a3] px-2 py-0.5 text-[10.5px] font-bold text-[#06201c] disabled:opacity-60">{saving ? "…" : "Simpan catatan"}</button>}
+      {saved && <span className="ml-1 text-[10.5px] font-semibold text-[#167a42]">✓ tersimpan</span>}
+    </div>
+  );
+}
 
 function isImage(name: string | null) {
   return !!name && /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(name);
@@ -125,8 +153,13 @@ export function CustomerDesigns({
                 )}
                 <div className="p-2">
                   <div className="mb-1 truncate text-[11.5px] font-semibold" title={d.filename ?? ""}>{d.filename ?? "file"}</div>
-                  <div className="mb-1.5 text-[10.5px] text-ink-3">{tgl(d.created_at)}</div>
-                  <div className="flex items-center gap-2">
+                  <div className="mb-1 text-[10.5px] text-ink-3">{tgl(d.created_at)}</div>
+                  {canManage ? (
+                    <DesignNote d={d} orderId={orderId} />
+                  ) : (
+                    d.note && <div className="mb-1.5 whitespace-pre-wrap rounded-md bg-[var(--subtle)] px-2 py-1 text-[11px] text-ink-2">📝 {d.note}</div>
+                  )}
+                  <div className="mt-1.5 flex items-center gap-2">
                     {dl && <a href={dl} className="text-[11.5px] font-bold text-teal-2 hover:underline">⬇ Download</a>}
                     {d.signedUrl && !dl && <span className="text-[11px] text-ink-3">—</span>}
                     {canManage && (

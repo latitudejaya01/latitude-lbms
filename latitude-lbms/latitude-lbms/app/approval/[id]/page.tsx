@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function ApprovalPage({ params }: { params: { id: string } }) {
   const [row, setRow] = useState<any>(null);
-  const [gallery, setGallery] = useState<{ url: string; filename: string }[]>([]);
+  const [gallery, setGallery] = useState<{ url: string; filename: string; note?: string | null }[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,7 +71,11 @@ export default function ApprovalPage({ params }: { params: { id: string } }) {
                 <div key={i} className="overflow-hidden rounded-xl border border-[#e7eaf0] bg-[#f4f6f9]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={g.url} alt={g.filename} className="max-h-[520px] w-full object-contain" />
-                  <div className="truncate px-3 py-1.5 text-[11px] text-[#8a97ab]">{g.filename}</div>
+                  {g.note ? (
+                    <div className="border-t border-[#e7eaf0] bg-white px-3 py-2 text-[12px] text-[#2d3748]"><b>📝 Keterangan:</b> {g.note}</div>
+                  ) : (
+                    <div className="truncate px-3 py-1.5 text-[11px] text-[#8a97ab]">{g.filename}</div>
+                  )}
                 </div>
               ))}
             </div>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { addOrderDesign } from "@/app/(app)/orders/designs-actions";
 import { createClient } from "@/lib/supabase/client";
 
-type Img = { url: string; filename: string };
+type Img = { url: string; filename: string; note?: string | null };
 type Item = { product: string; qty: number; material: string };
 type BordirRow = { posisi: string; ukuran: string; keterangan: string; warna: string };
 type Template = { id: string; nama: string; baseUrl: string | null; jahit: string[]; bordir: BordirRow[] };
@@ -177,6 +177,7 @@ export function SpecSheet(p: SpecProps) {
                 <div key={i} className="overflow-hidden rounded-lg border border-[#e7eaf0] bg-[#f7f8fa]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={im.url} alt={im.filename} crossOrigin="anonymous" className="max-h-[320px] w-full object-contain" />
+                  {im.note && <div className="border-t border-[#e7eaf0] bg-white px-2 py-1.5 text-[11px] text-[#2d3748]"><b>Ket:</b> {im.note}</div>}
                 </div>
               ))}
             </div>

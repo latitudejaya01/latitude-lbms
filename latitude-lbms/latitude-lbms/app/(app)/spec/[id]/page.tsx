@@ -21,16 +21,22 @@ export default async function SpecViewPage({ params }: { params: { id: string } 
 
   const cust: any = (order as any).customers || {};
 
-  const { data: designRows } = await supabase
-    .from("order_designs").select("path, filename").eq("order_id", params.id).order("created_at", { ascending: true });
-  let images: { url: string; filename: string }[] = [];
-  const paths = ((designRows ?? []) as any[]).map((d) => d.path).filter(Boolean);
+  let designRows: any[] = [];
+  {
+    const r = await supabase.from("order_designs").select("path, filename, note").eq("order_id", params.id).order("created_at", { ascending: true });
+    if (r.error) {
+      const r2 = await supabase.from("order_designs").select("path, filename").eq("order_id", params.id).order("created_at", { ascending: true });
+      designRows = ((r2.data ?? []) as any[]).map((d) => ({ ...d, note: null }));
+    } else designRows = r.data ?? [];
+  }
+  let images: { url: string; filename: string; note?: string | null }[] = [];
+  const paths = (designRows as any[]).map((d) => d.path).filter(Boolean);
   if (paths.length) {
     const { data: signed } = await supabase.storage.from("designs").createSignedUrls(paths, 3600);
     const byPath = new Map<string, string>();
     for (const s of (signed ?? []) as any[]) if (s?.path && s?.signedUrl) byPath.set(s.path, s.signedUrl);
-    images = ((designRows ?? []) as any[])
-      .map((d) => ({ url: byPath.get(d.path) ?? "", filename: d.filename ?? "desain" }))
+    images = (designRows as any[])
+      .map((d) => ({ url: byPath.get(d.path) ?? "", filename: d.filename ?? "desain", note: d.note ?? null }))
       .filter((d) => d.url);
   }
 

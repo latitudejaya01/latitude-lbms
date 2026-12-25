@@ -78,12 +78,18 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   }
 
   // Mentahan dari customer (form online): daftar file + signed URL (HD) untuk diunduh
-  const { data: designRows } = await supabase
-    .from("order_designs")
-    .select("id, path, filename, created_at")
-    .eq("order_id", o.id)
-    .order("created_at", { ascending: false });
-  const baseDesigns = (designRows ?? []) as { id: string; path: string; filename: string | null; created_at: string }[];
+  // Toleran: kolom note baru (0025) — fallback bila SQL belum dijalankan
+  let designRows: any[] = [];
+  {
+    const r = await supabase.from("order_designs").select("id, path, filename, note, created_at").eq("order_id", o.id).order("created_at", { ascending: false });
+    if (r.error) {
+      const r2 = await supabase.from("order_designs").select("id, path, filename, created_at").eq("order_id", o.id).order("created_at", { ascending: false });
+      designRows = ((r2.data ?? []) as any[]).map((d) => ({ ...d, note: null }));
+    } else {
+      designRows = r.data ?? [];
+    }
+  }
+  const baseDesigns = designRows as { id: string; path: string; filename: string | null; note: string | null; created_at: string }[];
   let designs: OrderDesign[] = baseDesigns.map((d) => ({ ...d, signedUrl: null }));
   if (baseDesigns.length) {
     const { data: signedD } = await supabase.storage

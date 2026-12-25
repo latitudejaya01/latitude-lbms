@@ -12,13 +12,16 @@ export async function GET(req: Request) {
   const supabase = createAdminClient();
   if (!supabase) return NextResponse.json({ designs: [] });
 
-  const { data: rows } = await supabase
-    .from("order_designs")
-    .select("path, filename, created_at")
-    .eq("order_id", id)
-    .order("created_at", { ascending: true });
+  let rows: any[] = [];
+  {
+    const r = await supabase.from("order_designs").select("path, filename, note, created_at").eq("order_id", id).order("created_at", { ascending: true });
+    if (r.error) {
+      const r2 = await supabase.from("order_designs").select("path, filename, created_at").eq("order_id", id).order("created_at", { ascending: true });
+      rows = ((r2.data ?? []) as any[]).map((d) => ({ ...d, note: null }));
+    } else rows = r.data ?? [];
+  }
 
-  const list = (rows ?? []) as { path: string; filename: string | null }[];
+  const list = rows as { path: string; filename: string | null; note: string | null }[];
   if (list.length === 0) return NextResponse.json({ designs: [] });
 
   const paths = list.map((d) => d.path).filter(Boolean);
@@ -27,7 +30,7 @@ export async function GET(req: Request) {
   for (const s of (signed ?? []) as any[]) if (s?.path && s?.signedUrl) urlByPath.set(s.path, s.signedUrl);
 
   const designs = list
-    .map((d) => ({ url: urlByPath.get(d.path) ?? null, filename: d.filename ?? "desain" }))
+    .map((d) => ({ url: urlByPath.get(d.path) ?? null, filename: d.filename ?? "desain", note: d.note ?? null }))
     .filter((d) => d.url);
 
   return NextResponse.json({ designs });

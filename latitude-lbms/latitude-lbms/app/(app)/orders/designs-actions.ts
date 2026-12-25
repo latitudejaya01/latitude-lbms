@@ -27,6 +27,16 @@ export async function addOrderDesign(orderId: string, path: string, filename: st
   return { ok: true };
 }
 
+// Simpan/ubah keterangan 1 foto desain.
+export async function updateDesignNote(id: string, orderId: string, note: string) {
+  const supabase = createClient();
+  if (!id) return { error: "Data desain tidak valid." };
+  const { error } = await supabase.from("order_designs").update({ note: note?.trim() || null }).eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath(`/orders/${orderId}`);
+  return { ok: true };
+}
+
 // Simpan 1 slot logo (upsert by order+slot): gambar (opsional) + keterangan.
 export async function saveOrderLogo(orderId: string, slot: number, path: string | null, keterangan: string) {
   const supabase = createClient();
