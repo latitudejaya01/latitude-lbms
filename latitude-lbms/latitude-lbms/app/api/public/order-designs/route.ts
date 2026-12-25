@@ -9,12 +9,40 @@ const isImg = (n: string | null) => !!n && /\.(png|jpe?g|webp|gif|bmp|svg|heic)$
 // Semua foto desain untuk approval di link WO/approval:
 // Desain Final (base64) + Foto Desain & Mockup (order_designs) + Logo/Artwork (order_logos).
 export async function GET(req: Request) {
-  const id = (new URL(req.url).searchParams.get("id") || "").trim();
+  const sp = new URL(req.url).searchParams;
+  const id = (sp.get("id") || "").trim();
   if (!id) return NextResponse.json({ designs: [] });
 
   const sb = createAdminClient();
   if (id === "__diag__") {
     if (!sb) return NextResponse.json({ hasServiceRole: false, note: "SUPABASE_SERVICE_ROLE_KEY belum diisi di Vercel" });
+    // Diagnostik aman (hanya angka/boolean, tanpa isi order): ?id=__diag__&wo=WO-2026-0009
+    const woNo = (sp.get("wo") || "").trim();
+    if (woNo) {
+      const dbg: any = { hasServiceRole: true };
+      const { data: o, error: oErr } = await sb.from("orders").select("id, design_url, size_chart_path").eq("work_order_no", woNo).maybeSingle();
+      dbg.orderFound = !!o; dbg.orderErr = oErr?.message ?? null;
+      if (o) {
+        const oid = (o as any).id;
+        dbg.hasDesignUrl = !!(o as any).design_url;
+        dbg.sizeChartOnOrder = !!(o as any).size_chart_path;
+        const { data: ds, error: dErr } = await sb.from("order_designs").select("path, filename").eq("order_id", oid);
+        dbg.orderDesignsErr = dErr?.message ?? null;
+        const dr = (ds ?? []) as any[];
+        dbg.designRows = dr.length;
+        dbg.designWithPath = dr.filter((d) => !!d.path).length;
+        dbg.designImgRows = dr.filter((d) => d.path && isImg(d.filename)).length;
+        const { data: lg, error: lErr } = await sb.from("order_logos").select("path").eq("order_id", oid);
+        dbg.logosErr = lErr?.message ?? null;
+        dbg.logoWithPath = ((lg ?? []) as any[]).filter((l) => !!l.path).length;
+        const { data: it } = await sb.from("order_items").select("product_name").eq("order_id", oid).limit(1).maybeSingle();
+        dbg.jenisMatched = !!matchJenis((it as any)?.product_name);
+        if (dbg.jenisMatched) { const { data: lc } = await sb.from("size_charts").select("path").eq("jenis", matchJenis((it as any)?.product_name)!).maybeSingle(); dbg.sizeChartLib = !!(lc as any)?.path; }
+        const sample = dr.find((d) => d.path)?.path || (o as any).size_chart_path || null;
+        if (sample) { const { data: sg, error: sErr } = await sb.storage.from("designs").createSignedUrls([sample], 60); dbg.signTestOk = !!sg?.[0]?.signedUrl; dbg.signErr = sErr?.message ?? null; }
+      }
+      return NextResponse.json(dbg);
+    }
     return NextResponse.json({ hasServiceRole: true, note: "admin client aktif" });
   }
   if (!sb) return NextResponse.json({ designs: [], sizeChart: null, rekap: [] });
