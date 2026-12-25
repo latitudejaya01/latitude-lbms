@@ -68,6 +68,9 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
     supabase.from("order_logos").select("slot, path, keterangan").eq("order_id", o.id),
   ]);
   const its = (items ?? []) as OrderItem[];
+  // bonus_qty per item (toleran bila 0027 belum dijalankan)
+  { const rb = await supabase.from("order_items").select("id, bonus_qty").eq("order_id", o.id); if (!rb.error) { const bm = new Map(((rb.data ?? []) as any[]).map((x) => [x.id, Number(x.bonus_qty) || 0])); its.forEach((it: any) => { it.bonus_qty = bm.get(it.id) ?? 0; }); } }
+  const totalBonus = its.reduce((a, it) => a + Number((it as any).bonus_qty ?? 0), 0);
 
   // 5 slot logo + signed URL
   const baseLogos = (logoRows ?? []) as { slot: number; path: string | null; keterangan: string | null }[];
@@ -122,7 +125,7 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
   { const rr = await supabase.from("order_size_recap").select("size_label, qty").eq("order_id", o.id); if (!rr.error) manualRecap = ((rr.data ?? []) as any[]).map((x) => ({ size_label: x.size_label, qty: Number(x.qty) })); }
   const manualTotal = manualRecap.reduce((a, x) => a + x.qty, 0);
 
-  const itemQty = its.reduce((a, it) => a + Number(it.qty ?? 0), 0);
+  const itemQty = its.reduce((a, it) => a + Number(it.qty ?? 0) + Number((it as any).bonus_qty ?? 0), 0);
   const totalQty = itemQty || manualTotal || nameRows.length;
   const produkNama = its.map((i) => i.product_name).filter(Boolean).join(", ") || "-";
 

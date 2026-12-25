@@ -58,6 +58,8 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   ]);
   if (oEx) { o.alamat_kirim = (oEx as any).alamat_kirim; o.metode_kirim = (oEx as any).metode_kirim; o.admin_marketing = (oEx as any).admin_marketing; }
   const its = (items ?? []) as OrderItem[];
+  // bonus_qty per item (toleran bila kolom 0027 belum dijalankan)
+  { const rb = await supabase.from("order_items").select("id, bonus_qty").eq("order_id", o.id); if (!rb.error) { const bm = new Map(((rb.data ?? []) as any[]).map((x) => [x.id, Number(x.bonus_qty) || 0])); its.forEach((it: any) => { it.bonus_qty = bm.get(it.id) ?? 0; }); } }
   const pays = (payments ?? []) as Payment[];
   const nameRows = (names ?? []) as { no: number | null; nama: string; size: string | null; no_punggung: string | null; catatan: string | null }[];
   const noteRows = (notes ?? []) as OrderNote[];
@@ -406,7 +408,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         <div className="mt-4">
           <OrderItemsEditor
             orderId={o.id}
-            initial={its.map((it) => ({ product_name: it.product_name, qty: Number(it.qty), unit_price: Number(it.unit_price) }))}
+            initial={its.map((it) => ({ product_name: it.product_name, qty: Number(it.qty), unit_price: Number(it.unit_price), bonus_qty: Number((it as any).bonus_qty) || 0 }))}
             canManage={canManage}
           />
         </div>

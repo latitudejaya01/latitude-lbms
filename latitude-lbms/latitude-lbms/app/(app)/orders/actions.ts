@@ -6,7 +6,7 @@ import { logActivity } from "@/lib/activity";
 import { PIPELINE } from "@/lib/types";
 import { normalizeSize, isKnownSize, sortRowsBySize } from "@/lib/sizes";
 
-type OrderItemInput = { product: string; qty: number; harga: number };
+type OrderItemInput = { product: string; qty: number; harga: number; bonus?: number };
 
 export async function addOrder(formData: FormData) {
   const supabase = createClient();
@@ -147,10 +147,11 @@ export async function saveOrderItems(orderId: string, items: OrderItemInput[]) {
   if (!orderId) return { error: "Order tidak valid." };
 
   const clean = (items ?? [])
-    .map((it) => ({ product: String(it.product || "").trim() || "Produk", qty: Math.round(Number(it.qty) || 0), harga: Math.round(Number(it.harga) || 0) }))
+    .map((it) => ({ product: String(it.product || "").trim() || "Produk", qty: Math.round(Number(it.qty) || 0), harga: Math.round(Number(it.harga) || 0), bonus: Math.max(0, Math.round(Number(it.bonus) || 0)) }))
     .filter((it) => it.qty > 0 && it.harga >= 0);
   if (clean.length === 0) return { error: "Minimal 1 item (qty & harga) wajib diisi." };
 
+  // Harga hanya dihitung dari qty berbayar (bonus gratis tidak menambah harga)
   const total = clean.reduce((a, it) => a + it.qty * it.harga, 0);
 
   // Ganti seluruh item
@@ -162,8 +163,13 @@ export async function saveOrderItems(orderId: string, items: OrderItemInput[]) {
     qty: it.qty,
     unit_price: it.harga,
     line_total: it.qty * it.harga,
+    bonus_qty: it.bonus,
   }));
-  const { error: insErr } = await supabase.from("order_items").insert(rows);
+  let insErr = (await supabase.from("order_items").insert(rows)).error;
+  if (insErr && /bonus_qty/.test(insErr.message || "")) {
+    // Kolom bonus_qty belum ada (SQL 0027 belum dijalankan) — simpan tanpa bonus
+    insErr = (await supabase.from("order_items").insert(rows.map(({ bonus_qty, ...r }) => r))).error;
+  }
   if (insErr) return { error: insErr.message };
 
   // Update total utama order (subtotal = total; diskon/PPN tetap terpisah di invoice)

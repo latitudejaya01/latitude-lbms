@@ -11,6 +11,7 @@ const fmtDate = (s: string | null) => {
 
 export default function PublicWoPage({ params }: { params: { id: string } }) {
   const [row, setRow] = useState<any>(null);
+  const [gallery, setGallery] = useState<{ url: string; filename: string; note?: string | null }[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,6 +24,10 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
         const supabase = createClient();
         const { data } = await supabase.rpc("get_public_wo", { p_id: params.id });
         setRow(data ?? null);
+      } catch { /* ignore */ }
+      try {
+        const res = await fetch(`/api/public/order-designs?id=${encodeURIComponent(params.id)}`);
+        if (res.ok) { const j = await res.json(); setGallery(Array.isArray(j?.designs) ? j.designs : []); }
       } catch { /* ignore */ }
       setLoading(false);
     })();
@@ -118,6 +123,22 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
             <div className="mt-4 space-y-2">
               {row.spec_note && <div className="rounded-lg bg-[#f4f6f9] px-3 py-2 text-[12.5px] text-[#2d3748]"><b>Spesifikasi:</b> {row.spec_note}</div>}
               {row.size_chart_note && <div className="rounded-lg bg-[#f4f6f9] px-3 py-2 text-[12.5px] text-[#2d3748]"><b>Catatan ukuran:</b> {row.size_chart_note}</div>}
+            </div>
+          )}
+
+          {/* Desain mockup final */}
+          {gallery.length > 0 && (
+            <div className="mt-4">
+              <div className="mb-1 text-[12px] font-bold uppercase tracking-wide text-[#8a97ab]">Desain Mockup Final</div>
+              <div className="space-y-2">
+                {gallery.map((g, i) => (
+                  <div key={i} className="overflow-hidden rounded-xl border border-[#e7eaf0]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={g.url} alt={g.filename} className="w-full object-contain" />
+                    {g.note && <div className="border-t border-[#eef1f5] bg-[#f4f6f9] px-3 py-2 text-[12.5px] text-[#2d3748]"><b>Ket:</b> {g.note}</div>}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
