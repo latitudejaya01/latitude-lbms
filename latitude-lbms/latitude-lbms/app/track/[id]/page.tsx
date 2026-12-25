@@ -78,6 +78,12 @@ export default async function TrackPage({ params }: { params: { id: string } }) 
             </div>
           </div>
 
+          {/* Download dokumen */}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <a href={`/wo/${params.id}`} className="rounded-xl border border-[#c7ced9] bg-white py-2.5 text-center text-[12.5px] font-bold text-[#2d3748] hover:bg-[#f4f6f9]">📋 Work Order (PDF)</a>
+            <a href={`/invoice/${params.id}`} className="rounded-xl border border-[#c7ced9] bg-white py-2.5 text-center text-[12.5px] font-bold text-[#2d3748] hover:bg-[#f4f6f9]">🧾 Invoice (PDF)</a>
+          </div>
+
           {!lunas && (row.bank_name || row.bank_no) && (
             <div className="mt-3 rounded-xl border border-dashed border-[#c7ced9] p-3 text-[12.5px]">
               <div className="font-bold text-ink-2">Pembayaran transfer ke:</div>

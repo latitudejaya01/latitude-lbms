@@ -49,7 +49,11 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
           <p className="text-[13px] text-[#9fb0c9]">{row.work_order_no} · {row.instansi || row.nama_pic}</p>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-2xl">
+        <button onClick={() => window.print()} className="no-print mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 py-2.5 text-[13px] font-bold text-white hover:bg-white/20">
+          ⬇ Download / Simpan PDF
+        </button>
+
+        <div className="print-area rounded-2xl bg-white p-5 shadow-2xl">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-[15px] font-extrabold text-[#1b2434]">{company}</div>
@@ -109,7 +113,7 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
           )}
 
           {/* Bayar online (Midtrans) — tampil hanya bila PAY_ONLINE_ENABLED=true di env */}
-          {!lunas && process.env.PAY_ONLINE_ENABLED === "true" && <PayOnline orderId={params.id} total={total} paid={paid} />}
+          <div className="no-print">{!lunas && process.env.PAY_ONLINE_ENABLED === "true" && <PayOnline orderId={params.id} total={total} paid={paid} />}</div>
 
           {/* Bank */}
           {!lunas && (row.bank_name || row.bank_no) && (

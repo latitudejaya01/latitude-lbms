@@ -63,7 +63,11 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
           <p className="text-[13px] text-[#9fb0c9]">{row.work_order_no} · {row.instansi || row.nama_pic}</p>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-2xl">
+        <button onClick={() => window.print()} className="no-print mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 py-2.5 text-[13px] font-bold text-white hover:bg-white/20">
+          ⬇ Download / Simpan PDF
+        </button>
+
+        <div className="print-area rounded-2xl bg-white p-5 shadow-2xl">
           {/* Ringkasan */}
           <div className="grid grid-cols-2 gap-3 text-[12.5px]">
             <Info label="No. Work Order" value={row.work_order_no} />
@@ -143,7 +147,7 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
           )}
 
           {/* Approval */}
-          <div className="mt-5 border-t border-[#eef1f5] pt-4">
+          <div className="no-print mt-5 border-t border-[#eef1f5] pt-4">
             {(done || already) ? (
               <div className="rounded-xl bg-[#f4f6f9] p-4 text-center">
                 <div className="text-[26px]">{st === "setuju" ? "✅" : "📝"}</div>
