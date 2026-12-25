@@ -13,7 +13,11 @@ export async function GET(req: Request) {
   if (!id) return NextResponse.json({ designs: [] });
 
   const sb = createAdminClient();
-  if (!sb) return NextResponse.json({ designs: [] });
+  if (id === "__diag__") {
+    if (!sb) return NextResponse.json({ hasServiceRole: false, note: "SUPABASE_SERVICE_ROLE_KEY belum diisi di Vercel" });
+    return NextResponse.json({ hasServiceRole: true, note: "admin client aktif" });
+  }
+  if (!sb) return NextResponse.json({ designs: [], sizeChart: null, rekap: [] });
   const supabase = sb; // non-null untuk dipakai di closure
 
   const out: { url: string; filename: string; note: string | null }[] = [];
