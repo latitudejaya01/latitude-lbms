@@ -29,6 +29,9 @@ export function OrderActions({
       <Link href={`/print/wo/${orderId}`} target="_blank" className="btn">
         ⎙ Work Order
       </Link>
+      <Link href={`/print/wo-produksi/${orderId}`} target="_blank" className="btn">
+        🏭 SPK Produksi
+      </Link>
       <Link href={`/print/struk/${orderId}`} target="_blank" className="btn">
         🧾 Struk
       </Link>
