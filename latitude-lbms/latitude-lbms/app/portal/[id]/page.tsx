@@ -42,7 +42,7 @@ export default function PortalPage({ params }: { params: { id: string } }) {
         </div>
 
         {/* Kartu member */}
-        <div className="mb-3 rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="mb-3 rounded-2xl bg-white/90 p-5 shadow-2xl backdrop-blur-xl ring-1 ring-white/40">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wide text-[#8a97ab]">Member {company}</div>
@@ -57,7 +57,7 @@ export default function PortalPage({ params }: { params: { id: string } }) {
         </div>
 
         {/* Daftar order */}
-        <div className="rounded-2xl bg-white p-4 shadow-2xl">
+        <div className="rounded-2xl bg-white/90 p-4 shadow-2xl backdrop-blur-xl ring-1 ring-white/40">
           <div className="mb-2 text-[13px] font-extrabold text-[#1b2434]">Riwayat Pesanan</div>
           {orders.length === 0 ? (
             <div className="py-6 text-center text-[12.5px] text-[#8a97ab]">Belum ada pesanan.</div>
@@ -71,6 +71,7 @@ export default function PortalPage({ params }: { params: { id: string } }) {
                   <span className="rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-[11px] font-bold text-[#3b4fb0]">{STATUS_LABEL[o.status] || o.status}</span>
                 </div>
                 <div className="mt-0.5 text-[11.5px] text-[#5b6880]">Tanggal {fmt(o.order_date)} · Deadline {fmt(o.deadline)}</div>
+                <Stepper status={o.status} />
                 <div className="mt-1 flex items-center justify-between text-[12.5px]">
                   <span className="text-[#5b6880]">Total {rp(o.total)}</span>
                   <span className={lunas ? "font-bold text-[#167a42]" : "font-bold text-[#a5292f]"}>{lunas ? "LUNAS" : "Sisa " + rp(sisa)}</span>
@@ -87,6 +88,35 @@ export default function PortalPage({ params }: { params: { id: string } }) {
         </div>
         <p className="mt-3 text-center text-[11px] text-[#7f8ea6]">Portal resmi pelanggan {company}.</p>
       </div>
+    </div>
+  );
+}
+
+const STEPS = [
+  { keys: ["deal_dp"], label: "Deal" },
+  { keys: ["desain"], label: "Desain" },
+  { keys: ["produksi"], label: "Produksi" },
+  { keys: ["qc"], label: "QC" },
+  { keys: ["selesai", "pelunasan_pengiriman", "aftersales"], label: "Kirim" },
+];
+function Stepper({ status }: { status: string }) {
+  let cur = -1;
+  for (let i = STEPS.length - 1; i >= 0; i--) if (STEPS[i].keys.includes(status)) { cur = i; break; }
+  return (
+    <div className="mt-2.5 flex items-center">
+      {STEPS.map((s, i) => {
+        const done = i <= cur;
+        return (
+          <div key={s.label} className="flex flex-1 flex-col items-center">
+            <div className="flex w-full items-center">
+              <div className={"h-[2px] flex-1 " + (i === 0 ? "opacity-0" : i <= cur ? "bg-[#2bb6a3]" : "bg-[#e2e6ec]")} />
+              <div className={"h-3 w-3 flex-none rounded-full border-2 " + (done ? "border-[#2bb6a3] bg-[#2bb6a3]" : "border-[#d3d9e2] bg-white")} />
+              <div className={"h-[2px] flex-1 " + (i === STEPS.length - 1 ? "opacity-0" : i < cur ? "bg-[#2bb6a3]" : "bg-[#e2e6ec]")} />
+            </div>
+            <div className={"mt-1 text-[9.5px] font-semibold " + (done ? "text-[#1f7a6d]" : "text-[#9aa6b8]")}>{s.label}</div>
+          </div>
+        );
+      })}
     </div>
   );
 }
