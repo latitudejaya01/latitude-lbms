@@ -68,6 +68,12 @@ export async function addOrder(formData: FormData) {
     line_total: it.qty * it.harga,
   }));
   await supabase.from("order_items").insert(rows);
+  // Warisi marketing dari customer (toleran bila kolom belum ada)
+  try {
+    const { data: cm } = await supabase.from("customers").select("marketing").eq("id", customer_id).maybeSingle();
+    const mk = String((cm as any)?.marketing ?? "").trim();
+    if (mk) await supabase.from("orders").update({ admin_marketing: mk }).eq("id", order.id);
+  } catch { /* ignore */ }
   await logActivity("buat", "order", `${order.work_order_no} — ${clean.length} item, total ${total.toLocaleString("id-ID")}`);
 
   revalidatePath("/orders");

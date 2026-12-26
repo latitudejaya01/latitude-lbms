@@ -38,8 +38,10 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
     .order("order_date", { ascending: false });
   const orders = (orderData ?? []) as { id: string; work_order_no: string; status: string; order_date: string; deadline: string | null; total: number; admin_marketing?: string | null }[];
   const totalBelanja = orders.reduce((a, o) => a + Number(o.total ?? 0), 0);
-  // Marketing saat ini: ambil order terbaru yang punya nilai admin_marketing
-  const currentMarketing = (orders.find((o) => (o.admin_marketing ?? "").trim())?.admin_marketing ?? "").trim() || null;
+  // Marketing saat ini: utamakan kolom customer (toleran), fallback order terbaru yang terisi
+  let custMarketing: string | null = null;
+  { const { data: cm } = await supabase.from("customers").select("marketing").eq("id", params.id).maybeSingle(); custMarketing = (String((cm as any)?.marketing ?? "").trim()) || null; }
+  const currentMarketing = custMarketing ?? ((orders.find((o) => (o.admin_marketing ?? "").trim())?.admin_marketing ?? "").trim() || null);
 
   // Data follow-up (toleran: kolom baru 0022)
   const { data: fu } = await supabase.from("customers").select("last_follow_up, next_follow_up, follow_up_note").eq("id", params.id).maybeSingle();

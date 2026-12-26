@@ -33,8 +33,8 @@ export function CustomerMarketingEditor({
       <p className="mb-3 text-[11.5px] text-ink-3">
         Nama sales/marketing yang membawa project ini. Dipakai untuk laporan <b>Kinerja Sales</b>.
         {orderCount > 0
-          ? ` Menyimpan akan menerapkan ke semua ${orderCount} order customer ini.`
-          : " Customer ini belum punya order — isi akan tersimpan saat order pertama dibuat."}
+          ? ` Menyimpan juga menerapkan ke semua ${orderCount} order customer ini.`
+          : " Tersimpan di data customer, dan otomatis diwarisi order pertamanya nanti."}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -43,7 +43,7 @@ export function CustomerMarketingEditor({
           placeholder="mis. Zhafran / Ihsan"
           className="input flex-1"
         />
-        <button onClick={save} disabled={pending || orderCount === 0} className="btn btn-teal disabled:opacity-60">
+        <button onClick={save} disabled={pending} className="btn btn-teal disabled:opacity-60">
           {pending ? "Menyimpan…" : "Simpan"}
         </button>
         {val && (

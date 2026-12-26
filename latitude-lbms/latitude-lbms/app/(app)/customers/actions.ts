@@ -74,11 +74,17 @@ export async function deleteCustomer(id: string) {
 export async function setCustomerMarketing(customerId: string, value: string) {
   const supabase = createClient();
   const v = String(value || "").trim() || null;
-  const { error } = await supabase.from("orders").update({ admin_marketing: v }).eq("customer_id", customerId);
-  if (error) return { error: error.message };
+  // Simpan di level customer (toleran bila kolom marketing belum dibuat / migration 0030 belum jalan)
+  const custRes = await supabase.from("customers").update({ marketing: v }).eq("id", customerId);
+  const colMissing = custRes.error && /marketing|column|schema cache/i.test(custRes.error.message || "");
+  if (custRes.error && !colMissing) return { error: custRes.error.message };
+  // Sebarkan ke semua order customer ini agar masuk laporan Kinerja Sales
+  const { error: ordErr } = await supabase.from("orders").update({ admin_marketing: v }).eq("customer_id", customerId);
+  if (ordErr) return { error: ordErr.message };
   await logActivity("ubah", "marketing customer", v ? `Marketing: ${v}` : "Marketing dikosongkan");
   revalidatePath(`/customers/${customerId}`);
+  revalidatePath("/customers");
   revalidatePath("/orders");
   revalidatePath("/sales-performance");
-  return { ok: true };
+  return { ok: true, colMissing: !!colMissing };
 }

@@ -22,7 +22,7 @@ export default async function CustomersPage() {
   const katMap = new Map<string, string | null>();
   { const { data: kd } = await supabase.from("customers").select("id, kategori"); for (const k of kd ?? []) katMap.set((k as any).id, (k as any).kategori ?? null); }
 
-  // Marketing per customer (dari order terbaru yang terisi) — toleran
+  // Marketing per customer: utamakan kolom customer (toleran), fallback order terbaru yang terisi
   const mktByCust = new Map<string, string>();
   {
     const { data: od } = await supabase.from("orders").select("customer_id, admin_marketing, order_date").order("order_date", { ascending: false });
@@ -30,6 +30,10 @@ export default async function CustomersPage() {
       const v = String(o.admin_marketing ?? "").trim();
       if (v && o.customer_id && !mktByCust.has(o.customer_id)) mktByCust.set(o.customer_id, v);
     }
+  }
+  {
+    const { data: cm } = await supabase.from("customers").select("id, marketing");
+    for (const c of (cm ?? []) as any[]) { const v = String(c.marketing ?? "").trim(); if (v) mktByCust.set(c.id, v); }
   }
 
   const custRows: CustomerRow[] = rows.map((c) => ({
