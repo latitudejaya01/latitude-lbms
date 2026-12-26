@@ -77,8 +77,9 @@ export default async function SalesPerformancePage({ searchParams }: { searchPar
   type Agg = { name: string; count: number; omzet: number; diakui: number };
   const map = new Map<string, Agg>();
   for (const o of (orders ?? []) as any[]) {
-    const key = o.created_by ?? "none";
-    const name = o.created_by ? (nameById.get(o.created_by) ?? "Pengguna") : "Belum tercatat";
+    const mk = mktById.get(o.id); // nama marketing (kolom Marketing) bila ada
+    const key = mk ? `mkt:${mk}` : (o.created_by ? `by:${o.created_by}` : "none");
+    const name = mk ?? (o.created_by ? (nameById.get(o.created_by) ?? "Pengguna") : "Belum tercatat");
     const a = map.get(key) ?? { name, count: 0, omzet: 0, diakui: 0 };
     a.count += 1;
     a.omzet += Number(o.total ?? 0);
@@ -98,7 +99,7 @@ export default async function SalesPerformancePage({ searchParams }: { searchPar
         <div className="mb-[18px]">
           <h2 className="text-[20px] font-extrabold">Kinerja Sales</h2>
           <p className="text-[13px] text-ink-2">
-            Dihitung dari order yang dibuat tiap akun. Komisi estimasi = {rate ? `${rate}% dari omzet` : "atur % komisi di Pengaturan"}.
+            Dikelompokkan per <b>Marketing</b> tiap order (kalau kosong: akun pembuat). Komisi estimasi = {rate ? `${rate}% dari omzet` : "atur % komisi di Pengaturan"}.
           </p>
         </div>
 
