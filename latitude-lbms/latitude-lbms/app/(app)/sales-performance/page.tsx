@@ -29,13 +29,12 @@ export default async function SalesPerformancePage({ searchParams }: { searchPar
   const nameById = new Map((profiles ?? []).map((p: any) => [p.id, p.full_name as string]));
 
   // ====== Capaian omzet per MARKETING, bulanan & tahunan ======
-  // Omzet dihitung dari order yang sudah jadi deal (status selain 'inquiry').
+  // Omzet = nilai semua order (sama seperti "Total Omzet" di atas).
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   const yearsSet = new Set<number>();
   // marketingName -> year -> number[12]
   const mkt = new Map<string, Map<number, number[]>>();
   for (const o of (orders ?? []) as any[]) {
-    if (o.status === "inquiry") continue;
     if (!o.order_date) continue;
     const d = new Date(o.order_date);
     const yr = d.getFullYear();
@@ -142,7 +141,7 @@ export default async function SalesPerformancePage({ searchParams }: { searchPar
         <div className="mt-8 mb-[18px] flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-[20px] font-extrabold">Capaian Omzet Sales / Marketing</h2>
-            <p className="text-[13px] text-ink-2">Berdasarkan kolom <b>Marketing</b> tiap order (project dari siapa). Hanya order yang sudah deal (bukan sekadar inquiry).</p>
+            <p className="text-[13px] text-ink-2">Berdasarkan kolom <b>Marketing</b> tiap order (project dari siapa). Order yang marketing-nya belum diisi masuk ke <b>Tanpa marketing</b> — isi lewat detail customer di CRM.</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {years.map((y) => (
