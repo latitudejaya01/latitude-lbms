@@ -117,7 +117,7 @@ export default async function WOProduksi({ params }: { params: { id: string } })
             <tr><td className={lbl + " w-[22%]"}>No. Work Order</td><td className={cell + " w-[28%]"}>{o.work_order_no}</td><td className={lbl + " w-[22%]"}>Deadline</td><td className={cell + " w-[28%] font-bold text-[#a5292f]"}>{tgl(o.deadline)}</td></tr>
             <tr><td className={lbl}>Jenis Produk</td><td className={cell}>{produkNama}</td><td className={lbl}>Jumlah Total</td><td className={cell + " font-extrabold"}>{totalQty} pcs{totalBonus > 0 ? ` (termasuk ${totalBonus} bonus)` : ""}</td></tr>
             <tr><td className={lbl}>Bahan</td><td className={cell}>{bahanNama}</td><td className={lbl}>Metode Kirim</td><td className={cell}>{o.metode_kirim || "-"}</td></tr>
-            <tr><td className={lbl}>Nama Penerima</td><td className={cell}>{o.customers?.nama_pic || "-"}{o.customers?.instansi ? ` (${o.customers.instansi})` : ""}</td><td className={lbl}>No. Penerima</td><td className={cell}>{o.customers?.whatsapp || "-"}</td></tr>
+            <tr><td className={lbl}>Nama Penerima</td><td className={cell}>&nbsp;</td><td className={lbl}>No. Penerima</td><td className={cell}>&nbsp;</td></tr>
             <tr><td className={lbl}>Alamat Pengiriman</td><td className={cell} colSpan={3}>{o.alamat_kirim || o.customers?.lokasi || "-"}</td></tr>
           </tbody>
         </table>

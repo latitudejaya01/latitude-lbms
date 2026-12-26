@@ -95,12 +95,23 @@ export default function DaftarCustomerPage() {
     const supabase = createClient();
 
     // 1) Buat Customer + Sales Order sekaligus (langsung masuk sistem)
-    const { data, error } = await supabase.rpc("submit_public_order", {
+    const base = {
       p_nama: nama, p_instansi: instansi, p_whatsapp: wa, p_sumber: sumber,
       p_produk: produk, p_qty: qty, p_harga: price,
       p_bahan: bahan, p_kirim: kirim, p_desain: desain,
-      p_catatan: [marketing.trim() ? `Admin/Marketing: ${marketing.trim()}` : "", catatan.trim()].filter(Boolean).join("\n"),
+    };
+    const mkt = marketing.trim();
+    // Versi baru: marketing masuk kolom admin_marketing (migration 0029).
+    let { data, error } = await supabase.rpc("submit_public_order", {
+      ...base, p_catatan: catatan.trim(), p_marketing: mkt || null,
     });
+    // Fallback aman bila migration 0029 belum dijalankan (param p_marketing belum dikenal):
+    if (error && /p_marketing|function|schema cache|does not exist|argument/i.test(error.message || "")) {
+      ({ data, error } = await supabase.rpc("submit_public_order", {
+        ...base,
+        p_catatan: [mkt ? `Admin/Marketing: ${mkt}` : "", catatan.trim()].filter(Boolean).join("\n"),
+      }));
+    }
     const row = Array.isArray(data) ? data[0] : data;
     const orderId: string | undefined = row?.order_id;
     const wo: string = row?.wo ?? "";
@@ -208,7 +219,7 @@ export default function DaftarCustomerPage() {
           <TextArea label="Informasi Desain" value={desain} onChange={setDesain} placeholder="Posisi logo (dada kiri/punggung), warna, nama/nomor punggung, teknik (sablon/bordir), dll." />
           <TextArea label="Catatan Tambahan" value={catatan} onChange={setCatatan} placeholder="Deadline, request khusus, dll. (opsional)" />
 
-          <Field label="Dilayani oleh admin / marketing" value={marketing} onChange={setMarketing} placeholder="Nama admin yang menghubungimu (opsional)" />
+          <Field label="Project dari siapa? (sales / marketing)" value={marketing} onChange={setMarketing} placeholder="Nama sales/marketing yang menghubungimu (opsional)" />
 
           {/* Template Excel data ukuran & nama */}
           <div className="mb-3.5">

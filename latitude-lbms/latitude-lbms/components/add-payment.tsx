@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addPayment } from "@/app/(app)/finance/actions";
+import { BANKS } from "@/lib/banks";
 
 type Opt = { id: string; label: string };
 
@@ -16,6 +17,14 @@ export function AddPayment({ orders }: { orders: Opt[] }) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     setErr(null);
+    // Rangkai catatan: "BCA a.n. Budi — catatan tambahan"
+    const bank = String(fd.get("bank") || "").trim();
+    const an = String(fd.get("an") || "").trim();
+    const extra = String(fd.get("notes_extra") || "").trim();
+    const parts: string[] = [];
+    if (bank) parts.push(an ? `${bank} a.n. ${an}` : bank);
+    else if (an) parts.push(`a.n. ${an}`);
+    fd.set("notes", [parts.join(" "), extra].filter(Boolean).join(" — "));
     start(async () => {
       const res = await addPayment(fd);
       if (res?.error) setErr(res.error);
@@ -69,6 +78,26 @@ export function AddPayment({ orders }: { orders: Opt[] }) {
               <div className="flex flex-col gap-1.5">
                 <label className="label">Tanggal</label>
                 <input name="paid_at" type="date" className="input" defaultValue={new Date().toISOString().slice(0, 10)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="label">Bank / E-Wallet</label>
+                <select name="bank" className="input" defaultValue="">
+                  <option value="">— Pilih —</option>
+                  {BANKS.map((g) => (
+                    <optgroup key={g.grup} label={g.grup}>
+                      {g.items.map((b) => <option key={b} value={b}>{b}</option>)}
+                    </optgroup>
+                  ))}
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="label">a.n. (atas nama)</label>
+                <input name="an" className="input" placeholder="mis. Budi Santoso" />
+              </div>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <label className="label">Catatan tambahan (opsional)</label>
+                <input name="notes_extra" className="input" placeholder="mis. no. rekening, keterangan lain" />
               </div>
             </div>
             {err && <div className="mx-5 rounded-[10px] bg-[#fbe7e8] px-3 py-2 text-[12.5px] font-semibold text-[#a5292f]">{err}</div>}

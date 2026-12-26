@@ -40,6 +40,13 @@ export default async function OrdersPage() {
     for (const s of (ships ?? []) as any[]) shipMap.set(s.id, { resi: s.resi ?? null, kurir: s.kurir ?? null });
   }
 
+  // admin/marketing per order (toleran bila kolom belum ada)
+  const mktMap = new Map<string, string | null>();
+  {
+    const { data: mkts } = await supabase.from("orders").select("id, admin_marketing");
+    for (const m of (mkts ?? []) as any[]) mktMap.set(m.id, m.admin_marketing ?? null);
+  }
+
   const orderRows: OrderRow[] = rows.map((o) => {
     const phone = normalizePhone((o.customers as any)?.whatsapp);
     const ship = shipMap.get(o.id);
@@ -62,6 +69,7 @@ export default async function OrdersPage() {
       nama: (o.customers?.nama_pic ?? "") as string,
       instansi: (o.customers?.instansi ?? "") as string,
       catatan: (o.notes ?? "") as string,
+      marketing: mktMap.get(o.id) ?? null,
       waLink: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : null,
     };
   });
@@ -90,6 +98,7 @@ export default async function OrdersPage() {
                 wo: o.work_order_no,
                 pelanggan: o.nama,
                 instansi: o.instansi,
+                marketing: o.marketing ?? "",
                 catatan: o.catatan,
                 status: o.status,
                 bayar: o.paid >= o.total && o.total > 0 ? "Lunas" : o.paid > 0 ? "DP" : "Belum Bayar",
@@ -101,6 +110,7 @@ export default async function OrdersPage() {
                 { key: "wo", label: "Work Order" },
                 { key: "pelanggan", label: "Pelanggan" },
                 { key: "instansi", label: "Instansi" },
+                { key: "marketing", label: "Marketing" },
                 { key: "catatan", label: "Catatan" },
                 { key: "status", label: "Status" },
                 { key: "bayar", label: "Status Bayar" },

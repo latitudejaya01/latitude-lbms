@@ -11,6 +11,7 @@ export async function addPayment(formData: FormData) {
   const type = String(formData.get("type") || "dp");
   const method = String(formData.get("method") || "transfer");
   const paid_at = String(formData.get("paid_at") || new Date().toISOString().slice(0, 10));
+  const notes = String(formData.get("notes") || "").trim() || null;
   if (!order_id || !amount) return { error: "Order & nominal wajib diisi." };
 
   const { error } = await supabase.from("payments").insert({
@@ -19,6 +20,7 @@ export async function addPayment(formData: FormData) {
     amount,
     method,
     paid_at,
+    notes,
   });
   if (error) return { error: error.message };
   await logActivity("bayar", "pembayaran", `${type.toUpperCase()} Rp ${amount.toLocaleString("id-ID")}`);

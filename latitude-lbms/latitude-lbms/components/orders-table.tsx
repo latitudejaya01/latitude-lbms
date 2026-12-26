@@ -18,6 +18,7 @@ export type OrderRow = {
   nama: string;
   instansi: string;
   catatan: string;
+  marketing?: string | null;
   waLink?: string | null;
 };
 
@@ -58,7 +59,7 @@ export function OrdersTable({ rows, showTotal = true, showWa = false, canEditSta
       if (!needle) return true;
       return (
         o.work_order_no.toLowerCase().includes(needle) ||
-        (o.nama + " " + o.instansi + " " + o.catatan).toLowerCase().includes(needle)
+        (o.nama + " " + o.instansi + " " + o.catatan + " " + (o.marketing ?? "")).toLowerCase().includes(needle)
       );
     });
   }, [rows, q, status, bayar]);
@@ -96,6 +97,7 @@ export function OrdersTable({ rows, showTotal = true, showWa = false, canEditSta
             <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-3">
               <th className="px-[14px] py-3">Work Order</th>
               <th className="px-[14px] py-3">Pelanggan</th>
+              <th className="px-[14px] py-3">Marketing</th>
               <th className="px-[14px] py-3">Catatan</th>
               <th className="px-[14px] py-3">Status</th>
               <th className="px-[14px] py-3">Bayar</th>
@@ -116,6 +118,7 @@ export function OrdersTable({ rows, showTotal = true, showWa = false, canEditSta
                   <div className="font-semibold">{o.nama || "-"}</div>
                   {o.instansi && <div className="text-[11.5px] text-ink-3">{o.instansi}</div>}
                 </td>
+                <td className="px-[14px] py-3 text-[12px]">{o.marketing ? <span className="font-semibold text-ink-2">{o.marketing}</span> : <span className="text-ink-3">-</span>}</td>
                 <td className="px-[14px] py-3 text-[12px] text-ink-2">
                   {o.catatan ? <span className="line-clamp-2 max-w-[260px] whitespace-pre-line" title={o.catatan}>{o.catatan}</span> : <span className="text-ink-3">-</span>}
                 </td>
@@ -145,7 +148,7 @@ export function OrdersTable({ rows, showTotal = true, showWa = false, canEditSta
             );})}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6 + (showTotal ? 1 : 0) + (showWa ? 1 : 0)} className="px-[14px] py-10 text-center text-ink-3">
+                <td colSpan={7 + (showTotal ? 1 : 0) + (showWa ? 1 : 0)} className="px-[14px] py-10 text-center text-ink-3">
                   {rows.length === 0 ? "Belum ada order. Klik “Order Baru”." : "Tidak ada order yang cocok dengan pencarian."}
                 </td>
               </tr>
