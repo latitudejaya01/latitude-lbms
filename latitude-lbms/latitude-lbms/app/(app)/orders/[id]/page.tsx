@@ -23,6 +23,7 @@ import { OrderVoucher } from "@/components/order-voucher";
 import { matchJenis } from "@/lib/jenis";
 import { OrderItemsEditor } from "@/components/order-items-editor";
 import { OrderHeaderEditor } from "@/components/order-header-editor";
+import { OrderMarketingEditor } from "@/components/order-marketing-editor";
 import { CostForm, type CostRow } from "@/components/cost-form";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { SendLinksWA } from "@/components/send-links-wa";
@@ -247,6 +248,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             {canManage && <DuplicateOrderButton orderId={o.id} />}
           </div>
         </div>
+
+        {canManage && (
+          <div className="mt-4">
+            <OrderMarketingEditor orderId={o.id} initial={o.admin_marketing ?? null} />
+          </div>
+        )}
 
         <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="card p-4">

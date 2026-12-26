@@ -427,3 +427,16 @@ export async function deleteOrder(orderId: string) {
   revalidatePath("/dashboard");
   return { ok: true };
 }
+
+// Edit cepat Marketing langsung di order (tak bergantung isian customer). Langsung update laporan.
+export async function setOrderMarketing(orderId: string, value: string) {
+  const supabase = createClient();
+  const v = String(value || "").trim() || null;
+  const { error } = await supabase.from("orders").update({ admin_marketing: v }).eq("id", orderId);
+  if (error) return { error: error.message };
+  await logActivity("ubah", "marketing order", v ? `Marketing: ${v}` : "Marketing dikosongkan");
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/orders");
+  revalidatePath("/sales-performance");
+  return { ok: true };
+}
