@@ -68,3 +68,17 @@ export async function deleteCustomer(id: string) {
   revalidatePath("/dashboard");
   return { ok: true };
 }
+
+// Set/ubah/hapus "Marketing (project dari siapa)" untuk SEMUA order milik customer ini.
+// Dipakai dari Customer & CRM agar langsung masuk laporan Kinerja Sales.
+export async function setCustomerMarketing(customerId: string, value: string) {
+  const supabase = createClient();
+  const v = String(value || "").trim() || null;
+  const { error } = await supabase.from("orders").update({ admin_marketing: v }).eq("customer_id", customerId);
+  if (error) return { error: error.message };
+  await logActivity("ubah", "marketing customer", v ? `Marketing: ${v}` : "Marketing dikosongkan");
+  revalidatePath(`/customers/${customerId}`);
+  revalidatePath("/orders");
+  revalidatePath("/sales-performance");
+  return { ok: true };
+}

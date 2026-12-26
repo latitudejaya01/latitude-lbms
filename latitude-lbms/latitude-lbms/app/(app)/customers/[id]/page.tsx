@@ -4,6 +4,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/topbar";
 import { EditCustomer } from "@/components/edit-customer";
+import { CustomerMarketingEditor } from "@/components/customer-marketing-editor";
 import { WaButton } from "@/components/wa-button";
 import { FollowUpPanel } from "@/components/followup-panel";
 import { CopyLinkButton } from "@/components/copy-link-button";
@@ -32,11 +33,13 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
 
   const { data: orderData } = await supabase
     .from("orders")
-    .select("id, work_order_no, status, order_date, deadline, total")
+    .select("id, work_order_no, status, order_date, deadline, total, admin_marketing")
     .eq("customer_id", params.id)
     .order("order_date", { ascending: false });
-  const orders = (orderData ?? []) as { id: string; work_order_no: string; status: string; order_date: string; deadline: string | null; total: number }[];
+  const orders = (orderData ?? []) as { id: string; work_order_no: string; status: string; order_date: string; deadline: string | null; total: number; admin_marketing?: string | null }[];
   const totalBelanja = orders.reduce((a, o) => a + Number(o.total ?? 0), 0);
+  // Marketing saat ini: ambil order terbaru yang punya nilai admin_marketing
+  const currentMarketing = (orders.find((o) => (o.admin_marketing ?? "").trim())?.admin_marketing ?? "").trim() || null;
 
   // Data follow-up (toleran: kolom baru 0022)
   const { data: fu } = await supabase.from("customers").select("last_follow_up, next_follow_up, follow_up_note").eq("id", params.id).maybeSingle();
@@ -71,6 +74,10 @@ export default async function CustomerEditPage({ params }: { params: { id: strin
         </div>
         <h2 className="mb-4 text-[20px] font-extrabold">Edit Customer</h2>
         <EditCustomer customer={c} />
+
+        <div className="mt-6">
+          <CustomerMarketingEditor customerId={c.id} initial={currentMarketing} orderCount={orders.length} />
+        </div>
 
         <div className="mt-6 card flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
