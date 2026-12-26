@@ -11,6 +11,7 @@ export type CustomerRow = {
   nama_pic: string;
   instansi: string | null;
   kategori: string | null;
+  marketing: string | null;
   whatsapp: string | null;
   instagram: string | null;
   produk_minat: string | null;
@@ -41,6 +42,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
         (c.nama_pic || "").toLowerCase().includes(needle) ||
         (c.instansi || "").toLowerCase().includes(needle) ||
         (c.customer_code || "").toLowerCase().includes(needle) ||
+        (c.marketing || "").toLowerCase().includes(needle) ||
         (c.whatsapp || "").toLowerCase().includes(needle)
       );
     });
@@ -76,6 +78,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
               <th className="px-[14px] py-3">Kode</th>
               <th className="px-[14px] py-3">Customer</th>
               <th className="px-[14px] py-3">Kategori</th>
+              <th className="px-[14px] py-3">Marketing</th>
               <th className="px-[14px] py-3">Kontak</th>
               <th className="px-[14px] py-3">Produk</th>
               <th className="px-[14px] py-3 text-right">Potensi</th>
@@ -97,6 +100,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
                   <td className="px-[14px] py-3">
                     {c.kategori ? <span className="rounded-md bg-[#eef1f6] px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">{c.kategori}</span> : <span className="text-ink-3">-</span>}
                   </td>
+                  <td className="px-[14px] py-3 text-[12.5px]">{c.marketing ? <span className="font-semibold text-ink-2">{c.marketing}</span> : <span className="text-ink-3">-</span>}</td>
                   <td className="px-[14px] py-3">
                     <div className="flex items-center gap-2">
                       <span>{c.whatsapp || <span className="text-ink-3">-</span>}</span>
@@ -112,7 +116,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-[14px] py-10 text-center text-ink-3">
+                <td colSpan={8} className="px-[14px] py-10 text-center text-ink-3">
                   {rows.length === 0 ? "Belum ada customer. Klik “Tambah Customer”." : "Tidak ada customer yang cocok."}
                 </td>
               </tr>

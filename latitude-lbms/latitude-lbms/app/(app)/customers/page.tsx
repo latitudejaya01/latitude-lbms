@@ -22,12 +22,23 @@ export default async function CustomersPage() {
   const katMap = new Map<string, string | null>();
   { const { data: kd } = await supabase.from("customers").select("id, kategori"); for (const k of kd ?? []) katMap.set((k as any).id, (k as any).kategori ?? null); }
 
+  // Marketing per customer (dari order terbaru yang terisi) — toleran
+  const mktByCust = new Map<string, string>();
+  {
+    const { data: od } = await supabase.from("orders").select("customer_id, admin_marketing, order_date").order("order_date", { ascending: false });
+    for (const o of (od ?? []) as any[]) {
+      const v = String(o.admin_marketing ?? "").trim();
+      if (v && o.customer_id && !mktByCust.has(o.customer_id)) mktByCust.set(o.customer_id, v);
+    }
+  }
+
   const custRows: CustomerRow[] = rows.map((c) => ({
     id: c.id,
     customer_code: c.customer_code,
     nama_pic: c.nama_pic,
     instansi: c.instansi ?? null,
     kategori: katMap.get(c.id) ?? null,
+    marketing: mktByCust.get(c.id) ?? null,
     whatsapp: c.whatsapp ?? null,
     instagram: c.instagram ?? null,
     produk_minat: c.produk_minat ?? null,
@@ -52,6 +63,7 @@ export default async function CustomersPage() {
                 nama: c.nama_pic,
                 instansi: c.instansi ?? "",
                 kategori: katMap.get(c.id) ?? "",
+                marketing: mktByCust.get(c.id) ?? "",
                 whatsapp: c.whatsapp ?? "",
                 instagram: c.instagram ?? "",
                 lokasi: c.lokasi ?? "",
@@ -67,6 +79,7 @@ export default async function CustomersPage() {
                 { key: "nama", label: "Nama PIC" },
                 { key: "instansi", label: "Instansi" },
                 { key: "kategori", label: "Kategori" },
+                { key: "marketing", label: "Marketing" },
                 { key: "whatsapp", label: "WhatsApp" },
                 { key: "instagram", label: "Instagram" },
                 { key: "lokasi", label: "Lokasi" },
