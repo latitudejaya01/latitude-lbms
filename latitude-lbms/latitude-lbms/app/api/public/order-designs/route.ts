@@ -100,5 +100,12 @@ export async function GET(req: Request) {
   let rekap: { size_label: string; qty: number }[] = [];
   try { const { data: rr } = await supabase.from("order_size_recap").select("size_label, qty").eq("order_id", id); rekap = ((rr ?? []) as any[]).map((x) => ({ size_label: x.size_label, qty: Number(x.qty) })); } catch { /* ignore */ }
 
-  return NextResponse.json({ designs: out, sizeChart, rekap });
+  // Biaya tambahan / add-on (bila tabel 0031 ada)
+  let addons: { product_ref: string | null; label: string; qty: number; unit_price: number; line_total: number }[] = [];
+  try {
+    const { data: ad } = await supabase.from("order_addons").select("product_ref, label, qty, unit_price, line_total, created_at").eq("order_id", id).order("created_at", { ascending: true });
+    addons = ((ad ?? []) as any[]).map((x) => ({ product_ref: x.product_ref ?? null, label: x.label, qty: Number(x.qty) || 0, unit_price: Number(x.unit_price) || 0, line_total: Number(x.line_total) || (Number(x.qty) || 0) * (Number(x.unit_price) || 0) }));
+  } catch { /* ignore */ }
+
+  return NextResponse.json({ designs: out, sizeChart, rekap, addons });
 }

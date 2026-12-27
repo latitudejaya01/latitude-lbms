@@ -67,6 +67,10 @@ export default async function WOProduksi({ params }: { params: { id: string } })
   const { data: scRow } = await supabase.from("orders").select("size_chart_path, size_chart_note").eq("id", params.id).maybeSingle();
   let scPath: string | null = (scRow as any)?.size_chart_path ?? null;
   let scNote: string | null = (scRow as any)?.size_chart_note ?? null;
+  // Biaya tambahan / add-on → ditampilkan sebagai instruksi produksi (tanpa harga)
+  let addons: { product_ref: string | null; label: string; qty: number }[] = [];
+  { const ra = await supabase.from("order_addons").select("product_ref, label, qty, created_at").eq("order_id", o.id).order("created_at", { ascending: true }); if (!ra.error) addons = ((ra.data ?? []) as any[]).map((x) => ({ product_ref: x.product_ref ?? null, label: x.label, qty: Number(x.qty) || 0 })); }
+
   const scJenis = matchJenis(its[0]?.product_name);
   if (!scPath && scJenis) { const { data: lc } = await supabase.from("size_charts").select("path, keterangan").eq("jenis", scJenis).maybeSingle(); if (lc) { scPath = (lc as any).path ?? null; scNote = scNote || ((lc as any).keterangan ?? null); } }
   let scUrl: string | null = null;
@@ -122,6 +126,14 @@ export default async function WOProduksi({ params }: { params: { id: string } })
           </tbody>
         </table>
         {o.spec_note && <div className="mt-2 rounded-lg border border-[#c7ced9] bg-[#fafbfc] p-2.5 text-[11.5px]"><b>Catatan spesifikasi:</b> {o.spec_note}</div>}
+        {addons.length > 0 && (
+          <div className="mt-2 rounded-lg border border-[#c7ced9] bg-[#fafbfc] p-2.5 text-[11.5px]">
+            <b>Tambahan produksi (custom):</b>
+            <ul className="mt-1 list-disc pl-4">
+              {addons.map((a, i) => <li key={i}>{a.label}{a.product_ref ? ` — ${a.product_ref}` : ""} ({a.qty} pcs)</li>)}
+            </ul>
+          </div>
+        )}
 
         {/* 2. DESIGN MOCKUP FINAL */}
         <SecTitle>2. DESIGN MOCKUP FINAL</SecTitle>

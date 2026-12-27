@@ -25,6 +25,9 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
     supabase.from("payments").select("id, order_id, type, amount, method, paid_at").eq("order_id", o.id),
   ]);
   const its = (items ?? []) as OrderItem[];
+  // Biaya tambahan / add-on (toleran bila tabel 0031 belum ada)
+  let addons: { product_ref: string | null; label: string; qty: number; unit_price: number; line_total: number }[] = [];
+  { const ra = await supabase.from("order_addons").select("product_ref, label, qty, unit_price, line_total, created_at").eq("order_id", o.id).order("created_at", { ascending: true }); if (!ra.error) addons = ((ra.data ?? []) as any[]).map((x) => ({ product_ref: x.product_ref ?? null, label: x.label, qty: Number(x.qty) || 0, unit_price: Number(x.unit_price) || 0, line_total: Number(x.line_total) || 0 })); }
   const paid = ((payments ?? []) as Payment[]).reduce((a, p) => a + Number(p.amount ?? 0), 0);
   const subtotal = Number(o.total ?? 0);
   const disc = Number((o as any).discount ?? 0);
@@ -97,6 +100,17 @@ export default async function InvoicePrint({ params }: { params: { id: string } 
                 <td className="border-b border-[#eef1f6] p-3 text-right">{it.qty}</td>
                 <td className="border-b border-[#eef1f6] p-3 text-right">{rp(it.unit_price)}</td>
                 <td className="border-b border-[#eef1f6] p-3 text-right">{rp(it.line_total)}</td>
+              </tr>
+            ))}
+            {addons.map((a, i) => (
+              <tr key={"a" + i}>
+                <td className="border-b border-[#eef1f6] p-3">
+                  <b>+ {a.label}</b>
+                  <div className="text-[11.5px] text-ink-3">Biaya tambahan{a.product_ref ? ` · ${a.product_ref}` : ""}</div>
+                </td>
+                <td className="border-b border-[#eef1f6] p-3 text-right">{a.qty}</td>
+                <td className="border-b border-[#eef1f6] p-3 text-right">{rp(a.unit_price)}</td>
+                <td className="border-b border-[#eef1f6] p-3 text-right">{rp(a.line_total)}</td>
               </tr>
             ))}
           </tbody>

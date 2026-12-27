@@ -14,6 +14,7 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
   const [gallery, setGallery] = useState<{ url: string; filename: string; note?: string | null }[]>([]);
   const [sizeChart, setSizeChart] = useState<{ url: string; note: string | null } | null>(null);
   const [woRekap, setWoRekap] = useState<{ size_label: string; qty: number }[]>([]);
+  const [addons, setAddons] = useState<{ product_ref: string | null; label: string; qty: number; unit_price: number; line_total: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,7 +30,7 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
       } catch { /* ignore */ }
       try {
         const res = await fetch(`/api/public/order-designs?id=${encodeURIComponent(params.id)}`);
-        if (res.ok) { const j = await res.json(); setGallery(Array.isArray(j?.designs) ? j.designs : []); setSizeChart(j?.sizeChart ?? null); setWoRekap(Array.isArray(j?.rekap) ? j.rekap : []); }
+        if (res.ok) { const j = await res.json(); setGallery(Array.isArray(j?.designs) ? j.designs : []); setSizeChart(j?.sizeChart ?? null); setWoRekap(Array.isArray(j?.rekap) ? j.rekap : []); setAddons(Array.isArray(j?.addons) ? j.addons : []); }
       } catch { /* ignore */ }
       setLoading(false);
     })();
@@ -104,6 +105,25 @@ export default function PublicWoPage({ params }: { params: { id: string } }) {
               </table>
             </div>
           </div>
+
+          {/* Biaya tambahan / add-on */}
+          {addons.length > 0 && (
+            <div className="mt-4">
+              <div className="mb-1 text-[12px] font-bold uppercase tracking-wide text-[#8a97ab]">Biaya Tambahan</div>
+              <div className="overflow-hidden rounded-xl border border-[#e7eaf0]">
+                {addons.map((a, i) => (
+                  <div key={i} className="flex items-center justify-between gap-2 border-b border-[#eef1f5] px-3 py-2 text-[12.5px] last:border-0">
+                    <div>
+                      <span className="font-semibold text-[#2d3748]">{a.label}</span>
+                      {a.product_ref && <span className="text-[#8a97ab]"> · {a.product_ref}</span>}
+                      <span className="text-[#8a97ab]"> ({a.qty} × Rp {a.unit_price.toLocaleString("id-ID")})</span>
+                    </div>
+                    <div className="font-bold text-[#2d3748]">Rp {a.line_total.toLocaleString("id-ID")}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Rekap jumlah per size */}
           {rekapShow.length > 0 && (

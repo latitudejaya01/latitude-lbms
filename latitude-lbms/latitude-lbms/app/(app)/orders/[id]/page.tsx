@@ -22,6 +22,7 @@ import { OrderVendor } from "@/components/order-vendor";
 import { OrderVoucher } from "@/components/order-voucher";
 import { matchJenis } from "@/lib/jenis";
 import { OrderItemsEditor } from "@/components/order-items-editor";
+import { OrderAddonsEditor } from "@/components/order-addons-editor";
 import { OrderHeaderEditor } from "@/components/order-header-editor";
 import { OrderMarketingEditor } from "@/components/order-marketing-editor";
 import { CostForm, type CostRow } from "@/components/cost-form";
@@ -108,6 +109,13 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   {
     const r = await supabase.from("order_size_recap").select("size_label, qty").eq("order_id", o.id);
     if (!r.error) sizeRecap = ((r.data ?? []) as any[]).map((x) => ({ size_label: x.size_label, qty: Number(x.qty) }));
+  }
+
+  // Biaya tambahan / add-on (order_addons) — toleran bila tabel 0031 belum dibuat
+  let addons: { product_ref: string; label: string; qty: number; harga: number }[] = [];
+  {
+    const ra = await supabase.from("order_addons").select("product_ref, label, qty, unit_price, created_at").eq("order_id", o.id).order("created_at", { ascending: true });
+    if (!ra.error) addons = ((ra.data ?? []) as any[]).map((x) => ({ product_ref: x.product_ref ?? "", label: x.label, qty: Number(x.qty) || 1, harga: Number(x.unit_price) || 0 }));
   }
 
   // 5 slot logo/penempatan desain + signed URL gambar
@@ -419,6 +427,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             canManage={canManage}
           />
         </div>
+
+        {canManage && (
+          <div className="mt-4">
+            <OrderAddonsEditor orderId={o.id} products={Array.from(new Set(its.map((it) => it.product_name).filter(Boolean)))} initial={addons} />
+          </div>
+        )}
 
         <div className="mt-4 card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">

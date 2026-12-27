@@ -13,6 +13,7 @@ const fmtDate = (s: string | null) => {
 
 export default function PublicInvoicePage({ params }: { params: { id: string } }) {
   const [row, setRow] = useState<any>(null);
+  const [addons, setAddons] = useState<{ product_ref: string | null; label: string; qty: number; unit_price: number; line_total: number }[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,6 +22,10 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
         const supabase = createClient();
         const { data } = await supabase.rpc("get_public_invoice", { p_id: params.id });
         setRow(data ?? null);
+      } catch { /* ignore */ }
+      try {
+        const res = await fetch(`/api/public/order-designs?id=${params.id}`);
+        if (res.ok) { const j = await res.json(); setAddons(Array.isArray(j?.addons) ? j.addons : []); }
       } catch { /* ignore */ }
       setLoading(false);
     })();
@@ -32,7 +37,9 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
   const company = row.perusahaan || "Latitude Project";
   const items: any[] = Array.isArray(row.items) ? row.items : [];
   const payments: any[] = Array.isArray(row.payments) ? row.payments : [];
-  const subtotal = items.reduce((a, b) => a + Number(b.line_total ?? 0), 0);
+  const subtotalItems = items.reduce((a, b) => a + Number(b.line_total ?? 0), 0);
+  const subtotalAddons = addons.reduce((a, b) => a + Number(b.line_total ?? 0), 0);
+  const subtotal = subtotalItems + subtotalAddons;
   const discount = Number(row.discount ?? 0);
   const total = Number(row.total ?? 0);
   const paid = Number(row.paid ?? 0);
@@ -85,6 +92,14 @@ export default function PublicInvoicePage({ params }: { params: { id: string } }
                     <td className="px-3 py-2 text-right font-bold">{rp(it.line_total)}</td>
                   </tr>
                 )) : <tr><td colSpan={4} className="px-3 py-5 text-center text-[#8a97ab]">Belum ada item.</td></tr>}
+                {addons.map((a, i) => (
+                  <tr key={"a" + i} className="border-t border-[#eef1f5] bg-[#fafbfc]">
+                    <td className="px-3 py-2"><span className="font-semibold">+ {a.label}</span>{a.product_ref ? <span className="text-[#8a97ab]"> · {a.product_ref}</span> : null}<div className="text-[10.5px] text-[#8a97ab]">biaya tambahan</div></td>
+                    <td className="px-3 py-2 text-right">{a.qty}</td>
+                    <td className="px-3 py-2 text-right">{rp(a.unit_price)}</td>
+                    <td className="px-3 py-2 text-right font-bold">{rp(a.line_total)}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

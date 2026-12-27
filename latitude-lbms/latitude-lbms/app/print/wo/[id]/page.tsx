@@ -3,7 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getCompany } from "@/lib/company";
 import { PrintBar } from "@/components/print-button";
-import { tgl } from "@/lib/format";
+import { tgl, rp } from "@/lib/format";
 import { normalizeSize, sortSizes, sortRowsBySize } from "@/lib/sizes";
 import { matchJenis } from "@/lib/jenis";
 import { type Order, type OrderItem } from "@/lib/types";
@@ -107,6 +107,10 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
   const { data: scRow } = await supabase.from("orders").select("size_chart_path, size_chart_note").eq("id", params.id).maybeSingle();
   let scPath: string | null = (scRow as any)?.size_chart_path ?? null;
   let scNote: string | null = (scRow as any)?.size_chart_note ?? null;
+  // Biaya tambahan / add-on (toleran bila tabel 0031 belum ada)
+  let addons: { product_ref: string | null; label: string; qty: number; unit_price: number; line_total: number }[] = [];
+  { const ra = await supabase.from("order_addons").select("product_ref, label, qty, unit_price, line_total, created_at").eq("order_id", o.id).order("created_at", { ascending: true }); if (!ra.error) addons = ((ra.data ?? []) as any[]).map((x) => ({ product_ref: x.product_ref ?? null, label: x.label, qty: Number(x.qty) || 0, unit_price: Number(x.unit_price) || 0, line_total: Number(x.line_total) || 0 })); }
+
   const scJenis = matchJenis(its[0]?.product_name);
   if (!scPath && scJenis) {
     const { data: lc } = await supabase.from("size_charts").select("path, keterangan").eq("jenis", scJenis).maybeSingle();
@@ -169,6 +173,23 @@ export default async function WOPrint({ params }: { params: { id: string } }) {
             <tr><td className={lbl}>Alamat Pengiriman</td><td className={cell}>{o.alamat_kirim || o.customers?.lokasi || "-"}</td><td className={lbl}>Metode Kirim</td><td className={cell}>{o.metode_kirim || "☐ Ambil ☐ Ekspedisi ☐ Kurir"}</td></tr>
           </tbody>
         </table>
+
+        {/* Biaya Tambahan / Add-on */}
+        {addons.length > 0 && (
+          <table className="mb-3 w-full border-collapse text-[11.5px]">
+            <tbody>
+              <tr><td className={lbl} colSpan={4}>Biaya Tambahan (mis. lengan panjang, oversize)</td></tr>
+              {addons.map((a, i) => (
+                <tr key={i}>
+                  <td className={cell}>+ {a.label}{a.product_ref ? ` · ${a.product_ref}` : ""}</td>
+                  <td className={cell}>{a.qty} pcs</td>
+                  <td className={cell}>{rp(a.unit_price)}</td>
+                  <td className={cell}>{rp(a.line_total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
 
         {/* 2. SPESIFIKASI PRODUK */}
         <SecTitle>2. SPESIFIKASI PRODUK</SecTitle>

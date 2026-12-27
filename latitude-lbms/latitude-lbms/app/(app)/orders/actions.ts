@@ -178,18 +178,14 @@ export async function saveOrderItems(orderId: string, items: OrderItemInput[]) {
   }
   if (insErr) return { error: insErr.message };
 
-  // Update total utama order (subtotal = total; diskon/PPN tetap terpisah di invoice)
-  const { error: updErr } = await supabase.from("orders").update({ subtotal: total, total }).eq("id", orderId);
-  if (updErr) return { error: updErr.message };
+  // Total = subtotal item + biaya tambahan (add-on). Diskon/PPN tetap terpisah di invoice.
+  const finalTotal = await recomputeOrderTotal(supabase, orderId);
 
-  // Samakan piutang yang masih terbuka agar sisa tagihan ikut benar (best-effort)
-  await supabase.from("receivables").update({ amount_due: total }).eq("order_id", orderId).in("status", ["open", "partial", "overdue"]);
-
-  await logActivity("ubah", "order", `Ubah item & total order → ${clean.length} item, total ${total.toLocaleString("id-ID")}`);
+  await logActivity("ubah", "order", `Ubah item & total order → ${clean.length} item, total ${finalTotal.toLocaleString("id-ID")}`);
   revalidatePath(`/orders/${orderId}`);
   revalidatePath("/orders");
   revalidatePath("/dashboard");
-  return { ok: true, total };
+  return { ok: true, total: finalTotal };
 }
 
 // Ubah header Work Order: deadline, metode kirim, alamat kirim, admin/marketing.
@@ -439,4 +435,39 @@ export async function setOrderMarketing(orderId: string, value: string) {
   revalidatePath("/orders");
   revalidatePath("/sales-performance");
   return { ok: true };
+}
+
+// Hitung ulang total order = subtotal item + biaya tambahan (add-on). Toleran bila tabel add-on belum ada.
+async function recomputeOrderTotal(supabase: any, orderId: string) {
+  const [{ data: its }, adsRes] = await Promise.all([
+    supabase.from("order_items").select("line_total").eq("order_id", orderId),
+    supabase.from("order_addons").select("line_total").eq("order_id", orderId),
+  ]);
+  const itemsSum = ((its ?? []) as any[]).reduce((a, r) => a + Number(r.line_total ?? 0), 0);
+  const addSum = ((adsRes?.data ?? []) as any[]).reduce((a, r) => a + Number(r.line_total ?? 0), 0);
+  const total = itemsSum + addSum;
+  await supabase.from("orders").update({ subtotal: total, total }).eq("id", orderId);
+  await supabase.from("receivables").update({ amount_due: total }).eq("order_id", orderId).in("status", ["open", "partial", "overdue"]);
+  return total;
+}
+
+export type OrderAddonInput = { product_ref?: string; label: string; qty: number; harga: number };
+export async function saveOrderAddons(orderId: string, addons: OrderAddonInput[]) {
+  const supabase = createClient();
+  if (!orderId) return { error: "Order tidak valid." };
+  const clean = (addons ?? [])
+    .map((a) => ({ product_ref: String(a.product_ref || "").trim() || null, label: String(a.label || "").trim(), qty: Math.max(1, Math.round(Number(a.qty) || 1)), harga: Math.max(0, Math.round(Number(a.harga) || 0)) }))
+    .filter((a) => a.label);
+  const { error: delErr } = await supabase.from("order_addons").delete().eq("order_id", orderId);
+  if (delErr) return { error: /order_addons|relation|does not exist|schema cache/i.test(delErr.message || "") ? "Fitur biaya tambahan belum aktif — jalankan SQL 0031 dulu." : delErr.message };
+  if (clean.length) {
+    const { error: insErr } = await supabase.from("order_addons").insert(clean.map((a) => ({ order_id: orderId, product_ref: a.product_ref, label: a.label, qty: a.qty, unit_price: a.harga })));
+    if (insErr) return { error: insErr.message };
+  }
+  const total = await recomputeOrderTotal(supabase, orderId);
+  await logActivity("ubah", "order", `Ubah biaya tambahan → ${clean.length} baris`);
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/orders");
+  revalidatePath("/dashboard");
+  return { ok: true, total };
 }
